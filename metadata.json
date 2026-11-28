@@ -1,0 +1,6 @@
+{
+  "name": "NEXUS GAMING",
+  "description": "Competitive esports and gaming hub featuring Free Fire, BGMI, curated game arenas, player leaderboards, and tournament news.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
