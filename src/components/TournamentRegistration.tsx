@@ -59,6 +59,7 @@ export function TournamentRegistration({
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [receipt, setReceipt] = useState<RegistrationRecord | null>(null);
+  const [showPaymentInstructions, setShowPaymentInstructions] = useState(false);
 
   useEffect(() => {
     const available = matches.filter((m) => m.game === activeGame);
@@ -667,6 +668,38 @@ export function TournamentRegistration({
             </form>
           )}
         </div>
+
+        {activeGame === 'Free Fire' && (
+          <section
+            aria-labelledby="phonepe-qr-heading"
+            className="mt-8 rounded-xl bg-[#100D1B] border border-purple-500/20 p-6"
+          >
+            <h3
+              id="phonepe-qr-heading"
+              className="font-display text-xl font-bold text-white"
+            >
+              PhonePe QR
+            </h3>
+            <div className="mt-4 flex min-h-56 items-center justify-center rounded-lg border border-dashed border-purple-500/30 bg-[#090710] p-6 text-center">
+              <p className="text-sm text-zinc-400">
+                PhonePe QR image placeholder — QR display only.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowPaymentInstructions(true)}
+              aria-expanded={showPaymentInstructions}
+              className="mt-4 min-h-[44px] rounded-lg border border-purple-500/40 px-4 py-2 text-sm font-semibold text-purple-200 hover:bg-purple-500/10 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
+            >
+              Payment Instructions
+            </button>
+            {showPaymentInstructions && (
+              <p className="mt-3 text-sm text-zinc-300" role="status">
+                Please contact the tournament organiser for payment instructions. Never share your password, UPI PIN or OTP.
+              </p>
+            )}
+          </section>
+        )}
 
         {isAuthenticated && userRegistrations.length > 0 && (
           <div className="mt-8 rounded-xl bg-[#100D1B] border border-purple-500/20 p-6">
