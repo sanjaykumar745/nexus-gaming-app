@@ -28,6 +28,7 @@ import { PlayGamesSection } from './components/games/PlayGamesSection';
 import { TournamentDetailModal } from './components/TournamentDetailModal';
 import { TournamentRegistration } from './components/TournamentRegistration';
 import { TournamentSchedule } from './components/TournamentSchedule';
+import { VoiceAssistant } from './components/VoiceAssistant';
 import {
   GameItem,
   RegistrationStatus,
@@ -610,6 +611,8 @@ export default function App() {
         onDeleteTournament={handleDeleteTournament}
         onImportStarterTournaments={handleImportStarterTournaments}
       />
+
+      <VoiceAssistant />
     </div>
   );
 }
