@@ -47,6 +47,183 @@
   transform: scale(0.98);
 }
 
+.nexus-hologram {
+  position: absolute;
+  top: 50%;
+  right: clamp(1rem, 7vw, 8rem);
+  width: clamp(19rem, 38vw, 31rem);
+  aspect-ratio: 1;
+  transform: translateY(-50%);
+  pointer-events: none;
+  opacity: 0.88;
+  filter: drop-shadow(0 0 30px rgba(34, 211, 238, 0.25));
+}
+
+.nexus-hologram__core,
+.nexus-hologram__ring,
+.nexus-hologram__scan,
+.nexus-hologram__particle {
+  position: absolute;
+}
+
+.nexus-hologram__core {
+  inset: 34%;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(103, 232, 249, 0.8);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 38% 34%, rgba(224, 255, 255, 0.95), transparent 12%),
+    radial-gradient(circle, rgba(14, 165, 233, 0.72) 0%, rgba(8, 47, 105, 0.58) 43%, rgba(8, 47, 105, 0.04) 72%);
+  box-shadow:
+    0 0 24px rgba(34, 211, 238, 0.72),
+    0 0 72px rgba(14, 165, 233, 0.48),
+    inset 0 0 28px rgba(103, 232, 249, 0.45);
+  animation: nexus-core-pulse 4s ease-in-out infinite;
+}
+
+.nexus-hologram__core-light {
+  width: 36%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #f0fdff 0%, #67e8f9 24%, #0284c7 58%, transparent 76%);
+  box-shadow: 0 0 28px 8px rgba(103, 232, 249, 0.75);
+}
+
+.nexus-hologram__ring {
+  inset: 10%;
+  border: 1px solid rgba(103, 232, 249, 0.48);
+  border-radius: 50%;
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.28);
+}
+
+.nexus-hologram__ring--outer {
+  inset: 3%;
+  border-style: dashed;
+  border-color: rgba(34, 211, 238, 0.62);
+  animation: nexus-ring-outer 28s linear infinite;
+}
+
+.nexus-hologram__ring--middle {
+  inset: 17%;
+  border-width: 2px;
+  border-left-color: transparent;
+  border-right-color: rgba(125, 211, 252, 0.9);
+  animation: nexus-ring-middle 18s linear infinite;
+}
+
+.nexus-hologram__ring--inner {
+  inset: 25%;
+  border-style: dotted;
+  border-color: rgba(186, 230, 253, 0.78);
+  animation: nexus-ring-inner 12s linear infinite;
+}
+
+.nexus-hologram__scan {
+  top: 50%;
+  left: 15%;
+  width: 70%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(165, 243, 252, 0.95), transparent);
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.9);
+  animation: nexus-scan 5s ease-in-out infinite;
+}
+
+.nexus-hologram__particle {
+  width: 5px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #a5f3fc;
+  box-shadow: 0 0 12px 3px rgba(34, 211, 238, 0.8);
+}
+
+.nexus-hologram__particle--one {
+  top: 18%;
+  left: 25%;
+  animation: nexus-particle-one 6s ease-in-out infinite;
+}
+
+.nexus-hologram__particle--two {
+  top: 68%;
+  right: 16%;
+  animation: nexus-particle-two 7s ease-in-out infinite;
+}
+
+.nexus-hologram__particle--three {
+  bottom: 17%;
+  left: 22%;
+  animation: nexus-particle-three 5s ease-in-out infinite;
+}
+
+.nexus-status {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: fit-content;
+  color: #a5f3fc;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-shadow: 0 0 14px rgba(34, 211, 238, 0.65);
+}
+
+.nexus-status__indicator {
+  width: 0.5rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #67e8f9;
+  box-shadow: 0 0 10px 2px rgba(34, 211, 238, 0.8);
+  animation: nexus-status-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes nexus-ring-outer {
+  to { transform: rotateX(68deg) rotateZ(360deg); }
+}
+
+@keyframes nexus-ring-middle {
+  from { transform: rotateY(68deg) rotateZ(0deg); }
+  to { transform: rotateY(68deg) rotateZ(-360deg); }
+}
+
+@keyframes nexus-ring-inner {
+  from { transform: rotateX(72deg) rotateZ(0deg); }
+  to { transform: rotateX(72deg) rotateZ(360deg); }
+}
+
+@keyframes nexus-core-pulse {
+  50% { filter: brightness(1.25); }
+}
+
+@keyframes nexus-scan {
+  0%, 100% { transform: translateY(-4.5rem); opacity: 0.25; }
+  50% { transform: translateY(4.5rem); opacity: 1; }
+}
+
+@keyframes nexus-status-pulse {
+  50% { opacity: 0.45; }
+}
+
+@keyframes nexus-particle-one {
+  50% { transform: translate(10px, -14px); opacity: 0.55; }
+}
+
+@keyframes nexus-particle-two {
+  50% { transform: translate(-12px, 8px); opacity: 0.5; }
+}
+
+@keyframes nexus-particle-three {
+  50% { transform: translate(8px, 12px); opacity: 0.55; }
+}
+
+@media (max-width: 767px) {
+  .nexus-hologram {
+    right: -7.5rem;
+    width: 19rem;
+    opacity: 0.48;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -57,5 +234,9 @@
   }
   .neon-edge-hover:hover {
     transform: none;
+  }
+  .nexus-hologram *,
+  .nexus-status__indicator {
+    animation: none;
   }
 }
