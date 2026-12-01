@@ -899,6 +899,101 @@
   }
 }
 
+.instagram-contact-button {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.55rem;
+  overflow: hidden;
+  border: 1px solid rgba(187, 247, 208, 0.9);
+  border-radius: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: linear-gradient(115deg, #39ff14, #00e676 48%, #a3ff12);
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 0 16px rgba(57, 255, 20, 0.28);
+  animation: instagram-contact-float 3.2s ease-in-out infinite;
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.instagram-contact-button::before {
+  position: absolute;
+  z-index: 0;
+  inset: -60% -35%;
+  background: linear-gradient(
+    110deg,
+    transparent 38%,
+    rgba(255, 255, 255, 0.08) 44%,
+    rgba(255, 255, 255, 0.5) 50%,
+    rgba(255, 255, 255, 0.08) 56%,
+    transparent 62%
+  );
+  content: "";
+  pointer-events: none;
+  transform: translateX(-55%) rotate(8deg);
+  animation: instagram-contact-flow 4s ease-in-out infinite;
+}
+
+.instagram-contact-button > * {
+  position: relative;
+  z-index: 1;
+}
+
+.instagram-contact-button:hover {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 0 22px rgba(57, 255, 20, 0.42);
+}
+
+.instagram-contact-button:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.instagram-contact-button:focus-visible {
+  outline: 2px solid #d9ffcc;
+  outline-offset: 3px;
+}
+
+@keyframes instagram-contact-flow {
+  0%,
+  12% {
+    transform: translateX(-55%) rotate(8deg);
+  }
+  75%,
+  100% {
+    transform: translateX(55%) rotate(8deg);
+  }
+}
+
+@keyframes instagram-contact-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .instagram-contact-button,
+  .instagram-contact-button::before {
+    animation: none;
+    transition: none;
+  }
+
+  .instagram-contact-button:hover,
+  .instagram-contact-button:active {
+    transform: none;
+    translate: none;
+  }
+}
+
 .nexus-room-chat {
   border: 1px solid rgba(103, 232, 249, 0.2);
   background:

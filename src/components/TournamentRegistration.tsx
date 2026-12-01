@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, Lock, Plus, Shield, Trash2, Users } from 'lucide-react';
+import { CheckCircle2, Instagram, Lock, Plus, Shield, Trash2, Users } from 'lucide-react';
 import type {
   SquadMember,
   TournamentGame,
@@ -693,6 +693,15 @@ export function TournamentRegistration({
             >
               Payment Instructions
             </button>
+            <a
+              href="https://www.instagram.com/sanjaykumarc5560/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="instagram-contact-button mt-3"
+            >
+              <Instagram aria-hidden="true" size={18} />
+              <span>Message Organiser on Instagram</span>
+            </a>
             {showPaymentInstructions && (
               <p className="mt-3 text-sm text-zinc-300" role="status">
                 Please contact the tournament organiser for payment instructions. Never share your password, UPI PIN or OTP.
