@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import {
   equalTo,
@@ -45,6 +45,61 @@ import {
   isVerifiedAdminUid,
   OperationType,
 } from './firebase';
+
+const HolographicExosuitSection = lazy(() =>
+  import('./components/HolographicExosuitSection').then((module) => ({
+    default: module.HolographicExosuitSection,
+  }))
+);
+
+function DeferredHolographicExosuitSection() {
+  const [shouldLoad, setShouldLoad] = useState(false);
+  const sectionPlaceholder = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const element = sectionPlaceholder.current;
+    if (!element) return;
+    if (!('IntersectionObserver' in window)) {
+      setShouldLoad(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setShouldLoad(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '500px 0px' }
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const placeholderHeight = 'h-[518px] lg:h-[672px]';
+
+  return (
+    <div ref={sectionPlaceholder} className="min-h-[518px] lg:min-h-[672px]">
+      {shouldLoad ? (
+        <Suspense
+          fallback={
+            <div
+              className={`${placeholderHeight} grid place-items-center font-mono text-xs tracking-[0.2em] text-cyan-200/70`}
+              role="status"
+            >
+              INITIALIZING HOLOGRAM...
+            </div>
+          }
+        >
+          <HolographicExosuitSection />
+        </Suspense>
+      ) : (
+        <div aria-hidden="true" className={placeholderHeight} />
+      )}
+    </div>
+  );
+}
 
 export default function App() {
   const [selectedGame, setSelectedGame] = useState<GameItem | null>(null);
@@ -549,6 +604,7 @@ export default function App() {
           onSubmitRegistration={handleAddRegistration}
           onOpenAdmin={handleOpenAdmin}
         />
+        <DeferredHolographicExosuitSection />
         <NewsSection />
         <LeaderboardSection />
         <ContactSection
