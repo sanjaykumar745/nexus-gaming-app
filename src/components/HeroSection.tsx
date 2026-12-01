@@ -20,16 +20,18 @@ export function HeroSection() {
             className="absolute -top-24 left-1/4 w-[480px] h-[480px] rounded-full bg-cyan-400/15 blur-[120px] pointer-events-none"
           />
           <div className="nexus-hologram" aria-hidden="true">
-            <div className="nexus-hologram__ring nexus-hologram__ring--outer" />
-            <div className="nexus-hologram__ring nexus-hologram__ring--middle" />
-            <div className="nexus-hologram__ring nexus-hologram__ring--inner" />
-            <div className="nexus-hologram__scan" />
-            <div className="nexus-hologram__core">
-              <span className="nexus-hologram__core-light" />
+            <div className="nexus-hologram__stage">
+              <div className="nexus-hologram__ring nexus-hologram__ring--outer" />
+              <div className="nexus-hologram__ring nexus-hologram__ring--middle" />
+              <div className="nexus-hologram__ring nexus-hologram__ring--inner" />
+              <div className="nexus-hologram__scan" />
+              <div className="nexus-hologram__core">
+                <span className="nexus-hologram__core-light" />
+              </div>
+              <span className="nexus-hologram__particle nexus-hologram__particle--one" />
+              <span className="nexus-hologram__particle nexus-hologram__particle--two" />
+              <span className="nexus-hologram__particle nexus-hologram__particle--three" />
             </div>
-            <span className="nexus-hologram__particle nexus-hologram__particle--one" />
-            <span className="nexus-hologram__particle nexus-hologram__particle--two" />
-            <span className="nexus-hologram__particle nexus-hologram__particle--three" />
           </div>
           <div className="nexus-hud-hero__readout nexus-hud-hero__readout--top" aria-hidden="true">
             <span>NX // ARENA NETWORK</span>
