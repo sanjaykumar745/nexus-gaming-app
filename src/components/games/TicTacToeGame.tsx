@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, Copy, LogOut, RefreshCw, Users, Wifi, WifiOff } from 'lucide-react';
+import {
+  Check,
+  Copy,
+  LogOut,
+  RefreshCw,
+  Send,
+  Users,
+  Wifi,
+  WifiOff,
+} from 'lucide-react';
 import { soundFx } from '../../utils/soundFx';
+import { isValidRoomCode } from '../../utils/roomCode';
 
 type PlayerSymbol = 'X' | 'O';
 type CellValue = PlayerSymbol | null;
@@ -9,6 +19,15 @@ type GameMode = 'online' | 'local';
 interface RoomPlayerInfo {
   name: string;
   symbol: PlayerSymbol;
+  online: boolean;
+}
+
+interface RoomChatMessage {
+  id: string;
+  senderName: string;
+  senderSymbol: PlayerSymbol;
+  text: string;
+  timestamp: number;
 }
 
 interface OnlineRoomState {
@@ -20,6 +39,7 @@ interface OnlineRoomState {
   winningLine: number[] | null;
   scores: { X: number; O: number; draws: number };
   notice: string | null;
+  messages: RoomChatMessage[];
   players: {
     X: RoomPlayerInfo | null;
     O: RoomPlayerInfo | null;
@@ -29,6 +49,9 @@ interface OnlineRoomState {
 interface TicTacToeGameProps {
   defaultPlayerName?: string;
 }
+
+const MAX_CHAT_LENGTH = 300;
+const MAX_VISIBLE_CHAT_MESSAGES = 50;
 
 const WIN_LINES: number[][] = [
   [0, 1, 2],
@@ -57,11 +80,20 @@ function evaluateLocalBoard(board: CellValue[]): {
   return { winner: null, winningLine: null };
 }
 
+function formatChatTimestamp(timestamp: number): string {
+  return new Intl.DateTimeFormat(undefined, {
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(timestamp);
+}
+
 export function TicTacToeGame({ defaultPlayerName = 'Player' }: TicTacToeGameProps) {
   const [mode, setMode] = useState<GameMode>('online');
 
   // Online WebSocket room state
   const wsRef = useRef<WebSocket | null>(null);
+  const resumeSessionRef = useRef<{ roomCode: string; token: string } | null>(null);
+  const yourSymbolRef = useRef<PlayerSymbol | null>(null);
   const [wsStatus, setWsStatus] = useState<'connecting' | 'connected' | 'disconnected'>('connecting');
   const [playerName, setPlayerName] = useState(defaultPlayerName);
   const [joinCodeInput, setJoinCodeInput] = useState('');
@@ -69,6 +101,16 @@ export function TicTacToeGame({ defaultPlayerName = 'Player' }: TicTacToeGamePro
   const [yourSymbol, setYourSymbol] = useState<PlayerSymbol | null>(null);
   const [onlineError, setOnlineError] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
+  const [chatDraft, setChatDraft] = useState('');
+  const [chatError, setChatError] = useState('');
+  const [typingPlayer, setTypingPlayer] = useState<{
+    name: string;
+    symbol: PlayerSymbol;
+  } | null>(null);
+  const chatMessagesEndRef = useRef<HTMLDivElement | null>(null);
+  const chatTypingTimeoutRef = useRef<number | null>(null);
+  const typingIndicatorTimeoutRef = useRef<number | null>(null);
+  const isTypingRef = useRef(false);
 
   // Local 2-player pass-and-play state
   const [localBoard, setLocalBoard] = useState<CellValue[]>(Array(9).fill(null));
@@ -92,6 +134,16 @@ export function TicTacToeGame({ defaultPlayerName = 'Player' }: TicTacToeGamePro
     socket.onopen = () => {
       setWsStatus('connected');
       setOnlineError('');
+      const resumeSession = resumeSessionRef.current;
+      if (resumeSession) {
+        socket.send(
+          JSON.stringify({
+            type: 'room:resume',
+            roomCode: resumeSession.roomCode,
+            resumeToken: resumeSession.token,
+          })
+        );
+      }
     };
 
     socket.onmessage = (event) => {
@@ -101,9 +153,22 @@ export function TicTacToeGame({ defaultPlayerName = 'Player' }: TicTacToeGamePro
           room?: OnlineRoomState;
           yourSymbol?: PlayerSymbol;
           message?: string;
+          roomCode?: string;
+          chatMessage?: RoomChatMessage;
+          playerName?: string;
+          playerSymbol?: PlayerSymbol;
+          isTyping?: boolean;
+          resumeToken?: string;
+          errorCode?: string;
         };
 
         if (data.type === 'room:state' && data.room) {
+          if (data.resumeToken) {
+            resumeSessionRef.current = {
+              roomCode: data.room.code,
+              token: data.resumeToken,
+            };
+          }
           setRoomState((prev) => {
             if (prev && data.room?.winner && !prev.winner) {
               if (data.room.winner === 'draw') {
@@ -118,10 +183,57 @@ export function TicTacToeGame({ defaultPlayerName = 'Player' }: TicTacToeGamePro
             }
             return data.room ?? null;
           });
-          if (data.yourSymbol) setYourSymbol(data.yourSymbol);
+          if (data.yourSymbol) {
+            setYourSymbol(data.yourSymbol);
+            yourSymbolRef.current = data.yourSymbol;
+          }
           setOnlineError('');
         } else if (data.type === 'room:error' && data.message) {
+          if (data.errorCode === 'ROOM_RESUME_FAILED') {
+            resumeSessionRef.current = null;
+            yourSymbolRef.current = null;
+            setRoomState(null);
+            setYourSymbol(null);
+            setChatDraft('');
+            setChatError('');
+          }
           setOnlineError(data.message);
+        } else if (data.type === 'chat:message' && data.chatMessage) {
+          const chatMessage = data.chatMessage;
+          setRoomState((prev) => {
+            if (!prev || prev.code !== data.roomCode) return prev;
+            return {
+              ...prev,
+              messages: [...prev.messages, chatMessage].slice(
+                -MAX_VISIBLE_CHAT_MESSAGES
+              ),
+            };
+          });
+          setChatError('');
+        } else if (
+          data.type === 'chat:typing' &&
+          data.playerName &&
+          data.playerSymbol
+        ) {
+          if (typingIndicatorTimeoutRef.current !== null) {
+            window.clearTimeout(typingIndicatorTimeoutRef.current);
+            typingIndicatorTimeoutRef.current = null;
+          }
+
+          if (data.isTyping) {
+            setTypingPlayer({
+              name: data.playerName,
+              symbol: data.playerSymbol,
+            });
+            typingIndicatorTimeoutRef.current = window.setTimeout(() => {
+              setTypingPlayer(null);
+              typingIndicatorTimeoutRef.current = null;
+            }, 2200);
+          } else {
+            setTypingPlayer(null);
+          }
+        } else if (data.type === 'chat:error' && data.message) {
+          setChatError(data.message);
         }
       } catch {
         // Ignore malformed frame
@@ -130,6 +242,30 @@ export function TicTacToeGame({ defaultPlayerName = 'Player' }: TicTacToeGamePro
 
     socket.onclose = () => {
       setWsStatus('disconnected');
+      setTypingPlayer(null);
+      isTypingRef.current = false;
+      const disconnectedSymbol = yourSymbolRef.current;
+      if (disconnectedSymbol) {
+        setRoomState((prev) => {
+          const player = prev?.players[disconnectedSymbol];
+          if (!prev || !player) return prev;
+          return {
+            ...prev,
+            players: {
+              ...prev.players,
+              [disconnectedSymbol]: { ...player, online: false },
+            },
+          };
+        });
+      }
+      if (chatTypingTimeoutRef.current !== null) {
+        window.clearTimeout(chatTypingTimeoutRef.current);
+        chatTypingTimeoutRef.current = null;
+      }
+      if (typingIndicatorTimeoutRef.current !== null) {
+        window.clearTimeout(typingIndicatorTimeoutRef.current);
+        typingIndicatorTimeoutRef.current = null;
+      }
     };
 
     socket.onerror = () => {
@@ -149,6 +285,28 @@ export function TicTacToeGame({ defaultPlayerName = 'Player' }: TicTacToeGamePro
     };
   }, [mode, connectSocket]);
 
+  useEffect(() => {
+    if (!roomState) return;
+    const reducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+    chatMessagesEndRef.current?.scrollIntoView({
+      behavior: reducedMotion ? 'auto' : 'smooth',
+    });
+  }, [roomState?.messages.at(-1)?.id, typingPlayer]);
+
+  useEffect(
+    () => () => {
+      if (chatTypingTimeoutRef.current !== null) {
+        window.clearTimeout(chatTypingTimeoutRef.current);
+      }
+      if (typingIndicatorTimeoutRef.current !== null) {
+        window.clearTimeout(typingIndicatorTimeoutRef.current);
+      }
+    },
+    []
+  );
+
   const sendWs = (payload: Record<string, unknown>) => {
     if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
       setOnlineError('Connection lost. Click Reconnect to restore server sync.');
@@ -157,7 +315,69 @@ export function TicTacToeGame({ defaultPlayerName = 'Player' }: TicTacToeGamePro
     wsRef.current.send(JSON.stringify(payload));
   };
 
+  const sendChatTyping = (isTyping: boolean) => {
+    if (!roomState) return;
+    sendWs({
+      type: 'chat:typing',
+      roomCode: roomState.code,
+      isTyping,
+    });
+  };
+
+  const stopChatTyping = () => {
+    if (chatTypingTimeoutRef.current !== null) {
+      window.clearTimeout(chatTypingTimeoutRef.current);
+      chatTypingTimeoutRef.current = null;
+    }
+    if (isTypingRef.current) sendChatTyping(false);
+    isTypingRef.current = false;
+  };
+
+  const handleChatDraftChange = (value: string) => {
+    setChatDraft(value);
+    if (!value.trim()) {
+      stopChatTyping();
+      return;
+    }
+    if (!isTypingRef.current) {
+      sendChatTyping(true);
+      isTypingRef.current = true;
+    }
+    if (chatTypingTimeoutRef.current !== null) {
+      window.clearTimeout(chatTypingTimeoutRef.current);
+    }
+    chatTypingTimeoutRef.current = window.setTimeout(() => {
+      if (isTypingRef.current) sendChatTyping(false);
+      isTypingRef.current = false;
+      chatTypingTimeoutRef.current = null;
+    }, 1200);
+  };
+
+  const handleChatSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const text = chatDraft.trim();
+    if (!roomState || !text) return;
+    if (text.length > MAX_CHAT_LENGTH) {
+      setChatError(`Messages are limited to ${MAX_CHAT_LENGTH} characters.`);
+      return;
+    }
+    if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
+      setChatError('Connection lost. Reconnect before sending a message.');
+      return;
+    }
+
+    stopChatTyping();
+    sendWs({
+      type: 'chat:send',
+      roomCode: roomState.code,
+      message: text,
+    });
+    setChatDraft('');
+    setChatError('');
+  };
+
   const handleCreateRoom = () => {
+    resumeSessionRef.current = null;
     setOnlineError('');
     sendWs({
       type: 'room:create',
@@ -168,10 +388,11 @@ export function TicTacToeGame({ defaultPlayerName = 'Player' }: TicTacToeGamePro
   const handleJoinRoom = (e: React.FormEvent) => {
     e.preventDefault();
     const cleaned = joinCodeInput.trim().toUpperCase();
-    if (cleaned.length < 4) {
+    if (!isValidRoomCode(cleaned)) {
       setOnlineError('Enter a valid 6-character room code.');
       return;
     }
+    resumeSessionRef.current = null;
     setOnlineError('');
     sendWs({
       type: 'room:join',
@@ -181,15 +402,25 @@ export function TicTacToeGame({ defaultPlayerName = 'Player' }: TicTacToeGamePro
   };
 
   const handleLeaveRoom = () => {
+    stopChatTyping();
     sendWs({ type: 'room:leave' });
+    resumeSessionRef.current = null;
+    yourSymbolRef.current = null;
     setRoomState(null);
     setYourSymbol(null);
     setJoinCodeInput('');
     setOnlineError('');
+    setChatDraft('');
+    setChatError('');
+    setTypingPlayer(null);
   };
 
   const handleOnlineCellClick = (index: number) => {
-    if (!roomState || roomState.status !== 'playing') return;
+    if (
+      wsStatus !== 'connected' ||
+      !roomState ||
+      roomState.status !== 'playing'
+    ) return;
     if (roomState.currentTurn !== yourSymbol) return;
     if (roomState.board[index] !== null) return;
     sendWs({
@@ -261,7 +492,11 @@ export function TicTacToeGame({ defaultPlayerName = 'Player' }: TicTacToeGamePro
   const isCellDisabled = (index: number) => {
     if (activeBoard[index] !== null || activeWinner !== null) return true;
     if (mode === 'online') {
-      if (!roomState || roomState.status !== 'playing') return true;
+      if (
+        wsStatus !== 'connected' ||
+        !roomState ||
+        roomState.status !== 'playing'
+      ) return true;
       return roomState.currentTurn !== yourSymbol;
     }
     return false;
@@ -542,6 +777,168 @@ export function TicTacToeGame({ defaultPlayerName = 'Player' }: TicTacToeGamePro
                   <p className="text-xs text-purple-200/80">{roomState.notice}</p>
                 )}
               </div>
+            )}
+
+            {mode === 'online' && roomState && (
+              <section
+                className="nexus-room-chat rounded-xl p-4 sm:p-5"
+                aria-labelledby="room-chat-title"
+              >
+                <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h4
+                      id="room-chat-title"
+                      className="font-display text-xl font-bold text-white"
+                    >
+                      Room Chat
+                    </h4>
+                    <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1.5">
+                      {(['X', 'O'] as const).map((symbol) => {
+                        const player = roomState.players[symbol];
+                        const isOnline = Boolean(player?.online);
+                        return (
+                          <span
+                            key={symbol}
+                            className="inline-flex max-w-full items-center gap-1.5 text-[10px] text-zinc-400"
+                            title={
+                              isOnline
+                                ? `${player?.name} is online`
+                                : player
+                                ? `${player.name} is reconnecting`
+                                : `Player ${symbol} is offline`
+                            }
+                          >
+                            <span
+                              className={`nexus-room-chat__presence-dot ${
+                                isOnline ? 'is-online' : 'is-offline'
+                              }`}
+                              aria-hidden="true"
+                            />
+                            <span className="max-w-24 truncate">
+                              {player?.name ?? `Player ${symbol}`}
+                            </span>
+                            <span
+                              className={
+                                isOnline
+                                  ? 'text-emerald-300'
+                                  : player
+                                  ? 'text-amber-300'
+                                  : 'text-zinc-600'
+                              }
+                            >
+                              {isOnline ? 'online' : player ? 'reconnecting' : 'offline'}
+                            </span>
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <span className="rounded-full border border-cyan-300/15 bg-cyan-300/5 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.14em] text-cyan-100/60">
+                    Temporary
+                  </span>
+                </div>
+
+                <div
+                  className="nexus-room-chat__messages"
+                  role="log"
+                  aria-label="Room chat messages"
+                  aria-live="polite"
+                  aria-relevant="additions"
+                >
+                  {roomState.messages.length === 0 ? (
+                    <p className="m-auto px-3 text-center text-xs text-zinc-500">
+                      Room chat is ready. Say hello to your opponent.
+                    </p>
+                  ) : (
+                    roomState.messages.map((chatMessage) => {
+                      const isOwnMessage = chatMessage.senderSymbol === yourSymbol;
+                      return (
+                        <article
+                          key={chatMessage.id}
+                          className={`nexus-room-chat__message ${
+                            isOwnMessage ? 'is-own-message' : ''
+                          }`}
+                        >
+                          <div className="mb-1 flex items-center gap-2">
+                            <span className="max-w-[65%] truncate text-[10px] font-semibold text-cyan-100">
+                              {chatMessage.senderName}
+                              <span className="ml-1 text-cyan-200/50">
+                                {chatMessage.senderSymbol}
+                              </span>
+                            </span>
+                            <time
+                              className="ml-auto shrink-0 font-mono text-[9px] text-zinc-500"
+                              dateTime={new Date(chatMessage.timestamp).toISOString()}
+                            >
+                              {formatChatTimestamp(chatMessage.timestamp)}
+                            </time>
+                          </div>
+                          <p className="whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-100">
+                            {chatMessage.text}
+                          </p>
+                        </article>
+                      );
+                    })
+                  )}
+                  {typingPlayer && (
+                    <div
+                      className="nexus-room-chat__typing"
+                      role="status"
+                      aria-live="polite"
+                    >
+                      <span>{typingPlayer.name} is typing</span>
+                      <span className="nexus-room-chat__typing-dots" aria-hidden="true">
+                        <i />
+                        <i />
+                        <i />
+                      </span>
+                    </div>
+                  )}
+                  <div ref={chatMessagesEndRef} />
+                </div>
+
+                <form
+                  className="mt-3 flex items-center gap-2"
+                  onSubmit={handleChatSubmit}
+                >
+                  <label className="sr-only" htmlFor="room-chat-message">
+                    Message your room
+                  </label>
+                  <input
+                    id="room-chat-message"
+                    type="text"
+                    maxLength={MAX_CHAT_LENGTH}
+                    value={chatDraft}
+                    onChange={(event) => handleChatDraftChange(event.target.value)}
+                    placeholder="Message your opponent..."
+                    autoComplete="off"
+                    className="nexus-room-chat__input min-w-0 flex-1 rounded-lg px-3 py-2.5 text-xs text-white placeholder:text-zinc-500"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!chatDraft.trim()}
+                    className="nexus-room-chat__send inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-cyan-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="hidden sm:inline">Send</span>
+                    <span className="sr-only sm:hidden">Send message</span>
+                  </button>
+                </form>
+                <div className="mt-1 flex min-h-4 items-center justify-between gap-2">
+                  {chatError ? (
+                    <p className="text-[10px] text-rose-300" role="alert">
+                      {chatError}
+                    </p>
+                  ) : (
+                    <span className="text-[9px] text-zinc-600">
+                      Messages disappear when the room closes.
+                    </span>
+                  )}
+                  <span className="shrink-0 font-mono text-[9px] tabular-nums text-zinc-600">
+                    {chatDraft.length}/{MAX_CHAT_LENGTH}
+                  </span>
+                </div>
+              </section>
             )}
 
             {/* Scoreboard */}

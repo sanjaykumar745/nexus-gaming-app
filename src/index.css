@@ -20,6 +20,129 @@
   }
 }
 
+.nexus-admin-dashboard {
+  animation: nexus-admin-backdrop-in 220ms ease-out both;
+}
+
+.nexus-admin-dashboard__panel {
+  animation: nexus-admin-panel-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  transform-origin: center;
+}
+
+.nexus-admin-dashboard__stat-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-color: rgba(165, 243, 252, 0.16);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.025);
+  animation: nexus-admin-stat-in 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  transition:
+    transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.nexus-admin-dashboard__stat-card::before {
+  position: absolute;
+  top: 0;
+  left: 12%;
+  width: 76%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(103, 232, 249, 0.72), transparent);
+  content: "";
+  opacity: 0.65;
+}
+
+.nexus-admin-dashboard__stat-card:nth-child(2) {
+  animation-delay: 50ms;
+}
+
+.nexus-admin-dashboard__stat-card:nth-child(3) {
+  animation-delay: 100ms;
+}
+
+.nexus-admin-dashboard__stat-card:nth-child(4) {
+  animation-delay: 150ms;
+}
+
+.nexus-admin-dashboard__breakdown {
+  animation: nexus-admin-stat-in 500ms 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.nexus-admin-dashboard__breakdown-bar {
+  display: flex;
+  width: 100%;
+  height: 0.55rem;
+  overflow: hidden;
+  border: 1px solid rgba(165, 243, 252, 0.12);
+  border-radius: 999px;
+  background: rgba(9, 7, 16, 0.9);
+}
+
+.nexus-admin-dashboard__breakdown-segment {
+  display: block;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+  animation: nexus-admin-progress-in 750ms 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  transition: width 550ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nexus-admin-dashboard__breakdown-segment.is-approved,
+.nexus-admin-dashboard__legend-dot.is-approved {
+  background: #34d399;
+  box-shadow: 0 0 12px rgba(52, 211, 153, 0.55);
+}
+
+.nexus-admin-dashboard__breakdown-segment.is-pending,
+.nexus-admin-dashboard__legend-dot.is-pending {
+  background: #fbbf24;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.48);
+}
+
+.nexus-admin-dashboard__breakdown-segment.is-rejected,
+.nexus-admin-dashboard__legend-dot.is-rejected {
+  background: #fb7185;
+  box-shadow: 0 0 12px rgba(251, 113, 133, 0.5);
+}
+
+.nexus-admin-dashboard__legend-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  flex: none;
+  border-radius: 50%;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nexus-admin-dashboard__stat-card:hover {
+    transform: translateY(-3px) perspective(600px) rotateX(2deg);
+    border-color: rgba(103, 232, 249, 0.42);
+    box-shadow:
+      0 12px 28px -18px rgba(34, 211, 238, 0.8),
+      0 0 18px rgba(147, 51, 234, 0.12),
+      inset 0 1px rgba(255, 255, 255, 0.04);
+  }
+}
+
+@keyframes nexus-admin-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes nexus-admin-panel-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes nexus-admin-stat-in {
+  from { opacity: 0; transform: translateY(9px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes nexus-admin-progress-in {
+  to { transform: scaleX(1); }
+}
+
 .neon-edge {
   box-shadow: 0 0 0 1px rgba(168, 85, 247, 0.25), 0 12px 32px -12px rgba(147, 51, 234, 0.32);
 }
@@ -729,6 +852,19 @@
   html {
     scroll-behavior: auto;
   }
+  .nexus-admin-dashboard,
+  .nexus-admin-dashboard__panel,
+  .nexus-admin-dashboard__stat-card,
+  .nexus-admin-dashboard__breakdown,
+  .nexus-admin-dashboard__breakdown-segment {
+    animation: none;
+    transition: none;
+  }
+
+  .nexus-admin-dashboard__stat-card:hover {
+    transform: none;
+  }
+
   .neon-edge-hover,
   .neon-button {
     transition: none;
@@ -759,6 +895,152 @@
 
   .nexus-assistant__form button,
   .nexus-assistant__tool {
+    transition: none;
+  }
+}
+
+.nexus-room-chat {
+  border: 1px solid rgba(103, 232, 249, 0.2);
+  background:
+    radial-gradient(ellipse at 100% 0, rgba(34, 211, 238, 0.06), transparent 48%),
+    linear-gradient(145deg, rgba(9, 20, 32, 0.96), rgba(9, 7, 16, 0.98));
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.025), 0 0 24px rgba(34, 211, 238, 0.04);
+}
+
+.nexus-room-chat__messages {
+  display: flex;
+  min-height: 8rem;
+  max-height: 16rem;
+  flex-direction: column;
+  gap: 0.6rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.2rem 0.15rem;
+  scrollbar-color: rgba(103, 232, 249, 0.3) transparent;
+  scrollbar-width: thin;
+}
+
+.nexus-room-chat__message {
+  align-self: flex-start;
+  width: fit-content;
+  max-width: 94%;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid rgba(103, 232, 249, 0.14);
+  border-radius: 0.65rem 0.65rem 0.65rem 0.2rem;
+  background: rgba(8, 24, 37, 0.82);
+  animation: nexus-room-message-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.nexus-room-chat__message.is-own-message {
+  align-self: flex-end;
+  border-color: rgba(34, 211, 238, 0.27);
+  border-radius: 0.65rem 0.65rem 0.2rem 0.65rem;
+  background: rgba(8, 145, 178, 0.13);
+}
+
+.nexus-room-chat__presence-dot {
+  width: 0.42rem;
+  height: 0.42rem;
+  flex: none;
+  border-radius: 50%;
+}
+
+.nexus-room-chat__presence-dot.is-online {
+  background: #6ee7b7;
+  box-shadow: 0 0 8px rgba(110, 231, 183, 0.85);
+  animation: nexus-room-presence-pulse 1.8s ease-in-out infinite;
+}
+
+.nexus-room-chat__presence-dot.is-offline {
+  background: #52525b;
+}
+
+.nexus-room-chat__typing {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.55rem;
+  color: rgba(165, 243, 252, 0.72);
+  font-size: 0.625rem;
+}
+
+.nexus-room-chat__typing-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.nexus-room-chat__typing-dots i {
+  width: 0.22rem;
+  height: 0.22rem;
+  border-radius: 50%;
+  background: #67e8f9;
+  animation: nexus-room-typing-bounce 900ms ease-in-out infinite;
+}
+
+.nexus-room-chat__typing-dots i:nth-child(2) {
+  animation-delay: 120ms;
+}
+
+.nexus-room-chat__typing-dots i:nth-child(3) {
+  animation-delay: 240ms;
+}
+
+.nexus-room-chat__input {
+  border: 1px solid rgba(103, 232, 249, 0.2);
+  background: rgba(3, 9, 17, 0.86);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.nexus-room-chat__input:focus-visible {
+  border-color: rgba(103, 232, 249, 0.7);
+  outline: 2px solid rgba(103, 232, 249, 0.5);
+  outline-offset: 1px;
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.12);
+}
+
+.nexus-room-chat__send {
+  border: 1px solid rgba(103, 232, 249, 0.32);
+  background: rgba(8, 145, 178, 0.2);
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.nexus-room-chat__send:not(:disabled):hover {
+  border-color: rgba(165, 243, 252, 0.75);
+  background: rgba(8, 145, 178, 0.34);
+  box-shadow: 0 0 16px rgba(34, 211, 238, 0.18);
+}
+
+@keyframes nexus-room-message-in {
+  from { opacity: 0; transform: translateY(5px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes nexus-room-presence-pulse {
+  50% { opacity: 0.55; box-shadow: 0 0 4px rgba(110, 231, 183, 0.55); }
+}
+
+@keyframes nexus-room-typing-bounce {
+  0%, 60%, 100% { opacity: 0.45; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-0.2rem); }
+}
+
+@media (max-width: 639px) {
+  .nexus-room-chat__messages {
+    max-height: 13rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nexus-room-chat__message,
+  .nexus-room-chat__presence-dot.is-online,
+  .nexus-room-chat__typing-dots i {
+    animation: none;
+  }
+
+  .nexus-room-chat__input,
+  .nexus-room-chat__send {
     transition: none;
   }
 }

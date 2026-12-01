@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   ChevronDown,
@@ -72,6 +72,38 @@ const TOURNAMENT_STATUSES: TournamentStatus[] = [
   'Closed',
   'Completed',
 ];
+
+function AnimatedNumber({ value }: { value: number }) {
+  const [displayValue, setDisplayValue] = useState(0);
+  const currentValue = useRef(0);
+
+  useEffect(() => {
+    const startValue = currentValue.current;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      currentValue.current = value;
+      setDisplayValue(value);
+      return;
+    }
+
+    const startTime = performance.now();
+    let frameId = 0;
+    const animate = (time: number) => {
+      const progress = Math.min((time - startTime) / 650, 1);
+      const easedProgress = 1 - (1 - progress) ** 3;
+      const nextValue = Math.round(
+        startValue + (value - startValue) * easedProgress
+      );
+      currentValue.current = nextValue;
+      setDisplayValue(nextValue);
+      if (progress < 1) frameId = requestAnimationFrame(animate);
+    };
+
+    frameId = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(frameId);
+  }, [value]);
+
+  return <>{displayValue.toLocaleString()}</>;
+}
 
 function defaultModeForGame(game: AdminTournamentGame): string {
   if (game === 'BGMI') return '64-Player Pro Lobby';
@@ -152,6 +184,7 @@ export function AdminDashboard({
       total: registrations.length,
       pending: registrations.filter((r) => r.status === 'pending').length,
       approved: registrations.filter((r) => r.status === 'approved').length,
+      rejected: registrations.filter((r) => r.status === 'rejected').length,
       freeFire: registrations.filter((r) => r.game === 'Free Fire').length,
       bgmi: registrations.filter((r) => r.game === 'BGMI').length,
     };
@@ -419,16 +452,22 @@ export function AdminDashboard({
     return 'text-rose-300';
   };
 
+  const registrationBreakdown = [
+    { label: 'Approved', value: counts.approved, className: 'is-approved' },
+    { label: 'Pending', value: counts.pending, className: 'is-pending' },
+    { label: 'Rejected', value: counts.rejected, className: 'is-rejected' },
+  ];
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="admin-dashboard-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 bg-black/85 backdrop-blur-sm"
+      className="nexus-admin-dashboard fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 bg-black/85 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-6xl max-h-[92vh] flex flex-col rounded-xl bg-[#0B0912] border border-purple-500/35 neon-edge overflow-hidden"
+        className="nexus-admin-dashboard__panel relative w-full max-w-6xl max-h-[92vh] flex flex-col rounded-xl bg-[#0B0912] border border-purple-500/35 neon-edge overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Admin Console Bar */}
@@ -555,31 +594,74 @@ export function AdminDashboard({
 
               {/* 4-Column Tabular KPI Strip */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="rounded-lg bg-[#100D1B] border border-white/10 p-4">
+                <div className="nexus-admin-dashboard__stat-card rounded-lg bg-[#100D1B] border border-white/10 p-4">
                   <div className="text-xs text-zinc-400">Total Squads</div>
                   <div className="font-mono text-2xl font-semibold text-white tabular-nums mt-1">
-                    {counts.total}
+                    <AnimatedNumber value={counts.total} />
                   </div>
                 </div>
-                <div className="rounded-lg bg-[#100D1B] border border-white/10 p-4">
+                <div className="nexus-admin-dashboard__stat-card rounded-lg bg-[#100D1B] border border-white/10 p-4">
                   <div className="text-xs text-zinc-400">Pending Review</div>
                   <div className="font-mono text-2xl font-semibold text-amber-300 tabular-nums mt-1">
-                    {counts.pending}
+                    <AnimatedNumber value={counts.pending} />
                   </div>
                 </div>
-                <div className="rounded-lg bg-[#100D1B] border border-white/10 p-4">
+                <div className="nexus-admin-dashboard__stat-card rounded-lg bg-[#100D1B] border border-white/10 p-4">
                   <div className="text-xs text-zinc-400">Approved Rosters</div>
                   <div className="font-mono text-2xl font-semibold text-emerald-300 tabular-nums mt-1">
-                    {counts.approved}
+                    <AnimatedNumber value={counts.approved} />
                   </div>
                 </div>
-                <div className="rounded-lg bg-[#100D1B] border border-white/10 p-4">
+                <div className="nexus-admin-dashboard__stat-card rounded-lg bg-[#100D1B] border border-white/10 p-4">
                   <div className="text-xs text-zinc-400">Free Fire / BGMI</div>
                   <div className="font-mono text-2xl font-semibold text-purple-300 tabular-nums mt-1">
-                    {counts.freeFire} / {counts.bgmi}
+                    <AnimatedNumber value={counts.freeFire} /> /{' '}
+                    <AnimatedNumber value={counts.bgmi} />
                   </div>
                 </div>
               </div>
+
+              <section
+                className="nexus-admin-dashboard__breakdown rounded-lg border border-cyan-300/15 bg-[#100D1B] p-4 sm:p-5"
+                aria-label="Registration status breakdown"
+              >
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-cyan-100/80">
+                    Registration Status
+                  </h3>
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                    Live distribution
+                  </span>
+                </div>
+                <div
+                  className="nexus-admin-dashboard__breakdown-bar"
+                  role="img"
+                  aria-label={registrationBreakdown
+                    .map(({ label, value }) => `${label}: ${value}`)
+                    .join(', ')}
+                >
+                  {registrationBreakdown.map(({ label, value, className }) => (
+                    <span
+                      key={label}
+                      className={`nexus-admin-dashboard__breakdown-segment ${className}`}
+                      style={{
+                        width: `${counts.total ? (value / counts.total) * 100 : 0}%`,
+                      }}
+                    />
+                  ))}
+                </div>
+                <div className="mt-3 grid grid-cols-3 gap-2 text-[10px] sm:text-xs">
+                  {registrationBreakdown.map(({ label, value, className }) => (
+                    <div key={label} className="flex items-center gap-1.5 text-zinc-400">
+                      <span className={`nexus-admin-dashboard__legend-dot ${className}`} aria-hidden="true" />
+                      <span>{label}</span>
+                      <span className="ml-auto font-mono tabular-nums text-zinc-200">
+                        <AnimatedNumber value={value} />
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </section>
 
               {/* Filter & Search Toolbar */}
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
