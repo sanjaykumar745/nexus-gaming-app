@@ -1,8 +1,14 @@
+import 'dotenv/config';
 import express from 'express';
 import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { WebSocket, WebSocketServer } from 'ws';
+import {
+  allowJarvisRequest,
+  generateJarvisReply,
+  JarvisChatError,
+} from './src/server/jarvisChat';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -145,10 +151,52 @@ function detachSocketFromRooms(socket: WebSocket) {
 
 async function startServer() {
   const app = express();
-  app.use(express.json());
+  app.use(express.json({ limit: '32kb' }));
 
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok', activeRooms: rooms.size });
+  });
+
+  app.post('/api/jarvis/chat', async (req, res) => {
+    if (!allowJarvisRequest(req.ip ?? 'unknown')) {
+      res.status(429).json({ error: 'Too many requests. Please wait a minute and try again.' });
+      return;
+    }
+
+    try {
+      const reply = await generateJarvisReply(req.body);
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ reply });
+    } catch (error) {
+      if (error instanceof JarvisChatError) {
+        res.status(error.statusCode).json({ error: error.message });
+        return;
+      }
+      console.error('JARVIS chat request failed.');
+      res.status(500).json({ error: 'JARVIS could not answer right now. Please try again.' });
+    }
+  });
+
+  app.use((error: unknown, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      'type' in error &&
+      error.type === 'entity.too.large'
+    ) {
+      res.status(413).json({ error: 'Request is too large.' });
+      return;
+    }
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      'type' in error &&
+      error.type === 'entity.parse.failed'
+    ) {
+      res.status(400).json({ error: 'Request body must be valid JSON.' });
+      return;
+    }
+    next(error);
   });
 
   const server = http.createServer(app);
