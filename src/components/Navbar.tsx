@@ -1,6 +1,10 @@
-import { useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { LogOut, Menu, ShieldCheck, User, X } from 'lucide-react';
 import { UserAccount } from '../data/nexusData';
+
+const CyberDragon = lazy(() =>
+  import('./CyberDragon').then((module) => ({ default: module.CyberDragon }))
+);
 
 interface NavbarProps {
   currentUser: UserAccount | null;
@@ -25,6 +29,13 @@ export function Navbar({
 }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [dragonReady, setDragonReady] = useState(false);
+  const brandRef = useRef<HTMLAnchorElement | null>(null);
+
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => setDragonReady(true), 700);
+    return () => window.clearTimeout(timeoutId);
+  }, []);
 
   const handleLinkClick = () => {
     setMobileMenuOpen(false);
@@ -35,6 +46,7 @@ export function Navbar({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
         {/* Zone 1: Single-line Brand Wordmark */}
         <a
+          ref={brandRef}
           href="#home"
           className="font-display text-2xl font-extrabold tracking-wide text-white hover:text-purple-300 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 rounded-sm"
         >
@@ -191,6 +203,12 @@ export function Navbar({
             )}
           </div>
         </nav>
+      )}
+
+      {dragonReady && (
+        <Suspense fallback={null}>
+          <CyberDragon logoRef={brandRef} />
+        </Suspense>
       )}
     </header>
   );

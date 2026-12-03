@@ -320,12 +320,16 @@ export default function App() {
     if (!activeUser) {
       throw new Error('Firebase Email/Password authentication is required before submitting.');
     }
+    if (typeof entry.captainEmail !== 'string' || !entry.captainEmail.trim()) {
+      throw new Error('A captain email address is required for squad registration.');
+    }
 
     const listRef = ref(database, 'registrations');
     const newEntryRef = push(listRef);
     const confirmedId = newEntryRef.key ?? entry.id;
     const confirmedEntry: RegistrationRecord = {
       ...entry,
+      captainEmail: entry.captainEmail.trim(),
       id: confirmedId,
       userId: activeUser.uid,
       status: 'pending',
@@ -352,36 +356,64 @@ export default function App() {
     ]);
   };
 
-  const handleUpdateRegistrationStatus = (
+  const handleUpdateRegistrationStatus = async (
     id: string,
     status: RegistrationStatus
-  ) => {
+  ): Promise<void> => {
     const activeUser = auth.currentUser;
     if (!activeUser || !isVerifiedAdminUid(activeUser.uid)) {
       return;
     }
 
-    setRegistrations((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, status } : item))
-    );
-
-    void (async () => {
-      try {
-        await update(ref(database, `registrations/${id}`), { status });
-      } catch (err) {
-        const info = buildDatabaseErrorInfo(
-          err,
-          OperationType.UPDATE,
-          `registrations/${id}`
-        );
-        console.warn('Realtime Database update skipped:', info.error);
-        if (info.error.toUpperCase().includes('PERMISSION_DENIED')) {
-          setCloudNotice(
-            'Realtime Database denied updating registration status. Publish database.rules.json and ensure you are signed in with the verified Admin UID.'
+    try {
+      if (status === 'approved') {
+        const idToken = await activeUser.getIdToken();
+        const response = await fetch('/.netlify/functions/approve-registration', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${idToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ registrationId: id }),
+        });
+        const result = (await response.json()) as {
+          error?: string;
+          message?: string;
+          registrationApproved?: boolean;
+        };
+        if (result.registrationApproved) {
+          setRegistrations((prev) =>
+            prev.map((item) => (item.id === id ? { ...item, status: 'approved' } : item))
           );
         }
+        if (!response.ok) {
+          setCloudNotice(result.error ?? 'Could not approve this squad.');
+          return;
+        }
+        setCloudNotice(null);
+        return;
       }
-    })();
+
+      await update(ref(database, `registrations/${id}`), { status });
+      setRegistrations((prev) =>
+        prev.map((item) => (item.id === id ? { ...item, status } : item))
+      );
+      setCloudNotice(null);
+    } catch (err) {
+      const info = buildDatabaseErrorInfo(
+        err,
+        OperationType.UPDATE,
+        `registrations/${id}`
+      );
+      console.warn('Registration status update failed:', info.error);
+      setCloudNotice(
+        status === 'approved'
+          ? 'Squad approval could not be completed. Check the backend approval and email configuration.'
+          : info.error.toUpperCase().includes('PERMISSION_DENIED')
+          ? 'Realtime Database denied updating registration status. Publish database.rules.json and ensure you are signed in with the verified Admin UID.'
+          : 'Could not update registration status. Please try again.'
+      );
+    }
   };
 
   const handleDeleteRegistration = (id: string) => {

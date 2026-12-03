@@ -494,7 +494,7 @@ export function TournamentRegistration({
                     htmlFor="reg-captain-email"
                     className="block text-xs font-semibold text-zinc-300 mb-1.5"
                   >
-                    Captain Email (Room ID Dispatch)
+                    Captain Email (Approval Updates)
                   </label>
                   <input
                     id="reg-captain-email"

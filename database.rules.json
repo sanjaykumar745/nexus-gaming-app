@@ -90,7 +90,7 @@
       "$regId": {
         ".read": "auth != null && (auth.uid === 'QPEiTtZqvAWiKI0ixjuAOIrIHcL2' || data.child('userId').val() === auth.uid)",
         ".write": "auth != null && (auth.uid === 'QPEiTtZqvAWiKI0ixjuAOIrIHcL2' || (!data.exists() && newData.exists() && newData.child('userId').val() === auth.uid && newData.child('status').val() === 'pending'))",
-        ".validate": "newData.hasChildren(['id', 'userId', 'playerName', 'email', 'gameDivision', 'status', 'submittedAt'])",
+        ".validate": "newData.hasChildren(['id', 'userId', 'playerName', 'email', 'gameDivision', 'status', 'submittedAt']) && (data.exists() || newData.hasChild('captainEmail'))",
         "id": {
           ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
         },
@@ -115,6 +115,18 @@
         "status": {
           ".validate": "newData.isString() && (newData.val() === 'pending' || newData.val() === 'approved' || newData.val() === 'rejected')"
         },
+        "approvalEmailStatus": {
+          ".validate": "!newData.exists() || (newData.isString() && (newData.val() === 'sending' || newData.val() === 'sent' || newData.val() === 'failed'))"
+        },
+        "approvalEmailAttemptedAt": {
+          ".validate": "!newData.exists() || newData.isNumber()"
+        },
+        "approvalEmailSentAt": {
+          ".validate": "!newData.exists() || newData.isNumber()"
+        },
+        "approvalEmailFailedAt": {
+          ".validate": "!newData.exists() || newData.isNumber()"
+        },
         "submittedAt": {
           ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40"
         },
@@ -134,7 +146,7 @@
           ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 32)"
         },
         "captainEmail": {
-          ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 120)"
+          ".validate": "!newData.exists() || (newData.isString() && newData.val().length >= 5 && newData.val().length <= 120)"
         },
         "squadName": {
           ".validate": "!newData.exists() || (newData.isString() && newData.val().length >= 2 && newData.val().length <= 80)"

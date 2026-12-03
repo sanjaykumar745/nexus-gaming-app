@@ -49,7 +49,7 @@ interface AdminDashboardProps {
   firebaseUid: string | null;
   onOpenAuth: () => void;
   registrations: TournamentRegistration[];
-  onUpdateStatus: (id: string, status: RegistrationStatus) => void;
+  onUpdateStatus: (id: string, status: RegistrationStatus) => Promise<void>;
   onDeleteRegistration: (id: string) => void;
   cloudNotice?: string | null;
   tournaments: TournamentMatch[];

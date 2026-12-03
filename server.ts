@@ -11,6 +11,7 @@ import {
   generateJarvisReply,
   JarvisChatError,
 } from './src/server/jarvisChat';
+import { approveSquadRegistration } from './src/server/squadApproval';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -293,6 +294,15 @@ async function startServer() {
       console.error('JARVIS chat request failed.');
       res.status(500).json({ error: 'JARVIS could not answer right now. Please try again.' });
     }
+  });
+
+  app.post('/.netlify/functions/approve-registration', async (req, res) => {
+    const token = req.header('authorization')?.match(/^Bearer\s+(.+)$/i)?.[1] ?? '';
+    const registrationId =
+      typeof req.body?.registrationId === 'string' ? req.body.registrationId : '';
+    const result = await approveSquadRegistration(registrationId, token);
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(result.statusCode).json(result.body);
   });
 
   app.use((error: unknown, _req: express.Request, res: express.Response, next: express.NextFunction) => {
