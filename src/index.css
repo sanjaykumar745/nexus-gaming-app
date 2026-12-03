@@ -460,6 +460,12 @@
   clip-path: polygon(0 0, calc(100% - 1rem) 0, 100% 1rem, 100% 100%, 0 100%);
 }
 
+@media (max-width: 768px) {
+  .nexus-assistant {
+    display: none;
+  }
+}
+
 .nexus-assistant__header {
   display: flex;
   align-items: center;
