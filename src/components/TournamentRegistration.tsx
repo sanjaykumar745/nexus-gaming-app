@@ -680,10 +680,12 @@ export function TournamentRegistration({
             >
               PhonePe QR
             </h3>
-            <div className="mt-4 flex min-h-56 items-center justify-center rounded-lg border border-dashed border-purple-500/30 bg-[#090710] p-6 text-center">
-              <p className="text-sm text-zinc-400">
-                PhonePe QR image placeholder — QR display only.
-              </p>
+            <div className="mt-4 flex min-h-56 items-center justify-center rounded-lg border border-dashed border-purple-500/30 bg-[#090710] p-4 sm:p-6">
+              <img
+                src="/images/IMG_20261203_141527.png"
+                alt="PhonePe payment QR code"
+                className="h-auto max-h-[70vh] w-full max-w-[28rem] object-contain"
+              />
             </div>
             <button
               type="button"
