@@ -671,15 +671,33 @@ export function TournamentRegistration({
 
         {activeGame === 'Free Fire' && (
           <section
-            aria-labelledby="phonepe-qr-heading"
+            aria-labelledby="tournament-payment-heading"
             className="mt-8 rounded-xl bg-[#100D1B] border border-purple-500/20 p-6"
           >
             <h3
-              id="phonepe-qr-heading"
+              id="tournament-payment-heading"
               className="font-display text-xl font-bold text-white"
             >
-              PhonePe QR
+              Tournament Payment
             </h3>
+            <div className="mt-4 rounded-lg border border-purple-500/20 bg-[#090710] p-4">
+              <p className="text-sm text-zinc-300">UPI ID</p>
+              <p className="mt-1 break-all font-mono text-base font-semibold text-purple-200">
+                9019545560@ybl
+              </p>
+              <a
+                href="upi://pay?pa=9019545560%40ybl"
+                className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-purple-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-purple-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 sm:w-auto"
+              >
+                Pay Using UPI
+              </a>
+            </div>
+            <h4
+              id="phonepe-qr-heading"
+              className="mt-6 font-display text-lg font-bold text-white"
+            >
+              PhonePe QR
+            </h4>
             <div className="mt-4 flex min-h-56 items-center justify-center rounded-lg border border-dashed border-purple-500/30 bg-[#090710] p-4 sm:p-6">
               <img
                 src="/images/IMG_20261203_141527.png"
