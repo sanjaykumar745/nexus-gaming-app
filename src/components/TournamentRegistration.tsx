@@ -683,7 +683,7 @@ export function TournamentRegistration({
             <div className="mt-4 rounded-lg border border-purple-500/20 bg-[#090710] p-4">
               <p className="text-sm text-zinc-300">UPI ID</p>
               <p className="mt-1 break-all font-mono text-base font-semibold text-purple-200">
-                9019545560@ybl
+                XXXXXX5560@ybl
               </p>
               <a
                 href="upi://pay?pa=9019545560%40ybl"
