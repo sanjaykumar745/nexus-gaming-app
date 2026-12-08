@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Instagram, Lock, Plus, Shield, Trash2, Users } from 'lucide-react';
 import type {
   SquadMember,
@@ -18,7 +18,10 @@ interface TournamentRegistrationProps {
   isAuthenticated: boolean;
   userRegistrations: RegistrationRecord[];
   onOpenAuth: () => void;
-  onSubmitRegistration: (registration: RegistrationRecord) => Promise<RegistrationRecord>;
+  onSubmitRegistration: (
+    registration: RegistrationRecord,
+    idempotencyKey: string
+  ) => Promise<RegistrationRecord>;
   onOpenAdmin: () => void;
 }
 
@@ -60,6 +63,7 @@ export function TournamentRegistration({
   const [submitting, setSubmitting] = useState(false);
   const [receipt, setReceipt] = useState<RegistrationRecord | null>(null);
   const [showPaymentInstructions, setShowPaymentInstructions] = useState(false);
+  const submissionKeyRef = useRef<{ fingerprint: string; key: string } | null>(null);
 
   useEffect(() => {
     const available = matches.filter((m) => m.game === activeGame);
@@ -109,7 +113,7 @@ export function TournamentRegistration({
   };
 
   const addMemberSlot = () => {
-    if (members.length >= 5) return;
+    if (members.length >= 5 || activeGame === 'Free Fire') return;
     setMembers((prev) => [
       ...prev,
       { playerName: '', gameUid: '', role: 'Support' },
@@ -117,7 +121,8 @@ export function TournamentRegistration({
   };
 
   const removeMemberSlot = (index: number) => {
-    if (members.length <= 2) return;
+    const minimumMembers = activeGame === 'Free Fire' ? 4 : 2;
+    if (members.length <= minimumMembers) return;
     setMembers((prev) => prev.filter((_, idx) => idx !== index));
   };
 
@@ -130,6 +135,11 @@ export function TournamentRegistration({
     if (!isAuthenticated || !fbUser) {
       setError('Please sign in with your Firebase Email & Password account before submitting a tournament registration.');
       onOpenAuth();
+      return;
+    }
+
+    if (activeGame === 'Free Fire' && members.length !== 4) {
+      setError('A Free Fire squad must contain exactly 4 players.');
       return;
     }
 
@@ -221,9 +231,22 @@ export function TournamentRegistration({
         .join(', '),
     };
 
+    const { id: _id, submittedAt: _submittedAt, ...stableSubmission } = newRegistration;
+    const fingerprint = JSON.stringify(stableSubmission);
+    if (submissionKeyRef.current?.fingerprint !== fingerprint) {
+      submissionKeyRef.current = {
+        fingerprint,
+        key: crypto.randomUUID(),
+      };
+    }
+
     setSubmitting(true);
     try {
-      const confirmedRecord = await onSubmitRegistration(newRegistration);
+      const confirmedRecord = await onSubmitRegistration(
+        newRegistration,
+        submissionKeyRef.current.key
+      );
+      submissionKeyRef.current = null;
       setReceipt(confirmedRecord);
     } catch (err) {
       const raw = err instanceof Error ? err.message : String(err);
@@ -232,7 +255,7 @@ export function TournamentRegistration({
           'Registration could not be saved: Firebase Realtime Database denied write permission. Make sure you are signed in and the Realtime Database rules are published.'
         );
       } else {
-        setError(`Registration failed to save to Firebase: ${raw}`);
+        setError(`Registration submission failed: ${raw}`);
       }
     } finally {
       setSubmitting(false);
@@ -240,6 +263,7 @@ export function TournamentRegistration({
   };
 
   const resetForm = () => {
+    submissionKeyRef.current = null;
     setReceipt(null);
     setCaptainUid('');
     setSquadName('');
@@ -283,6 +307,15 @@ export function TournamentRegistration({
                   role="tab"
                   aria-selected={active}
                   onClick={() => {
+                    if (game === 'Free Fire') {
+                      setMembers((previous) => [
+                        ...previous.slice(0, 4),
+                        ...buildInitialMembers(captainName, captainUid).slice(
+                          previous.length,
+                          4
+                        ),
+                      ]);
+                    }
                     onChangeGame(game);
                     setReceipt(null);
                   }}
@@ -519,7 +552,7 @@ export function TournamentRegistration({
                     </h3>
                   </div>
 
-                  {members.length < 5 && (
+                  {members.length < 5 && activeGame !== 'Free Fire' && (
                     <button
                       type="button"
                       onClick={addMemberSlot}
@@ -620,7 +653,8 @@ export function TournamentRegistration({
                           </select>
                         </div>
 
-                        {index >= 2 && (
+                        {index >= 2 &&
+                          (activeGame !== 'Free Fire' || members.length > 4) && (
                           <div className="sm:col-span-1 flex justify-end">
                             <button
                               type="button"
@@ -707,7 +741,7 @@ export function TournamentRegistration({
             </div>
             <button
               type="button"
-              onClick={() => setShowPaymentInstructions(true)}
+              onClick={() => setShowPaymentInstructions((visible) => !visible)}
               aria-expanded={showPaymentInstructions}
               className="mt-4 min-h-[44px] rounded-lg border border-purple-500/40 px-4 py-2 text-sm font-semibold text-purple-200 hover:bg-purple-500/10 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
             >

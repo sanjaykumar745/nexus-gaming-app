@@ -16,6 +16,7 @@ import {
 import { AdminDashboard, TournamentFormInput } from './components/AdminDashboard';
 import { AuthModal } from './components/AuthModal';
 import { BattleRoyaleSpotlights } from './components/BattleRoyaleSpotlights';
+import { CinematicIntro } from './components/CinematicIntro';
 import { ContactSection } from './components/ContactSection';
 import { FeaturedGames } from './components/FeaturedGames';
 import { Footer } from './components/Footer';
@@ -122,7 +123,10 @@ export default function App() {
   const [cloudNotice, setCloudNotice] = useState<string | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authReason, setAuthReason] = useState<string | undefined>(undefined);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [adminOpen, setAdminOpen] = useState(false);
+  const [showIntro, setShowIntro] = useState(true);
+  const authStateSequence = useRef(0);
 
   const openAuthModal = (reason?: string) => {
     setAuthReason(reason);
@@ -175,6 +179,7 @@ export default function App() {
   // Sync Firebase Email/Password Authentication session
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
+      const sequence = ++authStateSequence.current;
       if (!fbUser) {
         setFirebaseUid(null);
         setCurrentUser(null);
@@ -218,6 +223,13 @@ export default function App() {
             buildDatabaseErrorInfo(err, OperationType.GET, `users/${fbUser.uid}`)
           )
         );
+      }
+
+      if (
+        sequence !== authStateSequence.current ||
+        auth.currentUser?.uid !== fbUser.uid
+      ) {
+        return;
       }
 
       setCurrentUser(profile);
@@ -304,6 +316,20 @@ export default function App() {
     }
   };
 
+  const handleHeroRegisterSquad = (
+    event: React.MouseEvent<HTMLAnchorElement>
+  ) => {
+    event.preventDefault();
+    const preferredGame = currentUser?.preferredGame;
+    setRegistrationGame(
+      preferredGame === 'Free Fire' || preferredGame === 'BGMI'
+        ? preferredGame
+        : registrationGame
+    );
+    setSelectedTournamentId('');
+    document.getElementById('register')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
   const handleScheduleRegister = (game: TournamentGame, tournamentId: string) => {
     const matched = displayedTournaments.find((m) => m.id === tournamentId);
     if (matched && matched.game === 'Valorant') {
@@ -314,7 +340,8 @@ export default function App() {
   };
 
   const handleAddRegistration = async (
-    entry: RegistrationRecord
+    entry: RegistrationRecord,
+    idempotencyKey: string
   ): Promise<RegistrationRecord> => {
     const activeUser = auth.currentUser;
     if (!activeUser) {
@@ -326,7 +353,10 @@ export default function App() {
 
     const listRef = ref(database, 'registrations');
     const newEntryRef = push(listRef);
-    const confirmedId = newEntryRef.key ?? entry.id;
+    const confirmedId = newEntryRef.key;
+    if (!confirmedId) {
+      throw new Error('Firebase could not generate a registration ID.');
+    }
     const confirmedEntry: RegistrationRecord = {
       ...entry,
       captainEmail: entry.captainEmail.trim(),
@@ -335,10 +365,41 @@ export default function App() {
       status: 'pending',
     };
 
-    await set(newEntryRef, {
-      ...confirmedEntry,
-      createdAt: serverTimestamp(),
+    const idToken = await activeUser.getIdToken();
+    const response = await fetch('/api/registrations', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${idToken}`,
+        'Content-Type': 'application/json',
+        'Idempotency-Key': idempotencyKey,
+      },
+      body: JSON.stringify({ registration: confirmedEntry }),
     });
+    let responseBody: unknown;
+    try {
+      responseBody = await response.json();
+    } catch {
+      throw new Error(`Registration service returned an invalid response (${response.status}).`);
+    }
+    if (!response.ok) {
+      const message =
+        responseBody &&
+        typeof responseBody === 'object' &&
+        'error' in responseBody &&
+        typeof responseBody.error === 'string'
+          ? responseBody.error
+          : `Registration service returned ${response.status}.`;
+      throw new Error(message);
+    }
+    if (
+      !responseBody ||
+      typeof responseBody !== 'object' ||
+      !('registrationId' in responseBody) ||
+      typeof responseBody.registrationId !== 'string'
+    ) {
+      throw new Error('Registration service returned an invalid registration ID.');
+    }
+    confirmedEntry.id = responseBody.registrationId;
 
     setCloudNotice(null);
     setRegistrations((prev) => [
@@ -416,31 +477,30 @@ export default function App() {
     }
   };
 
-  const handleDeleteRegistration = (id: string) => {
+  const handleDeleteRegistration = async (id: string) => {
     const activeUser = auth.currentUser;
     if (!activeUser || !isVerifiedAdminUid(activeUser.uid)) {
+      setCloudNotice('Verified Admin authentication is required to delete registrations.');
       return;
     }
 
-    setRegistrations((prev) => prev.filter((item) => item.id !== id));
-
-    void (async () => {
-      try {
-        await remove(ref(database, `registrations/${id}`));
-      } catch (err) {
-        const info = buildDatabaseErrorInfo(
-          err,
-          OperationType.DELETE,
-          `registrations/${id}`
-        );
-        console.warn('Realtime Database delete skipped:', info.error);
-        if (info.error.toUpperCase().includes('PERMISSION_DENIED')) {
-          setCloudNotice(
-            'Realtime Database denied deleting registration. Publish database.rules.json and ensure you are signed in with the verified Admin UID.'
-          );
-        }
-      }
-    })();
+    try {
+      await remove(ref(database, `registrations/${id}`));
+      setRegistrations((prev) => prev.filter((item) => item.id !== id));
+      setCloudNotice(null);
+    } catch (err) {
+      const info = buildDatabaseErrorInfo(
+        err,
+        OperationType.DELETE,
+        `registrations/${id}`
+      );
+      console.warn('Realtime Database delete failed:', info.error);
+      setCloudNotice(
+        info.error.toUpperCase().includes('PERMISSION_DENIED')
+          ? 'Realtime Database denied deleting registration. Publish database.rules.json and ensure you are signed in with the verified Admin UID.'
+          : 'Could not delete this registration. Please try again.'
+      );
+    }
   };
 
   // Verified Admin Tournament CRUD in Firebase Realtime Database
@@ -582,8 +642,16 @@ export default function App() {
     setAuthReason(undefined);
   };
 
-  const handleLogout = () => {
-    void signOut(auth).catch(() => undefined);
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+    } catch (error) {
+      console.error('Firebase sign-out failed.', error);
+      setAuthError('Could not sign out. Your session is still active. Please try again.');
+      return;
+    }
+
+    setAuthError(null);
     setCurrentUser(null);
     setFirebaseUid(null);
     setRegistrations([]);
@@ -596,6 +664,10 @@ export default function App() {
 
   const isAuthenticated = Boolean(firebaseUid && auth.currentUser?.uid === firebaseUid);
 
+  if (showIntro) {
+    return <CinematicIntro onComplete={() => setShowIntro(false)} />;
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-[#07060B] text-[#F4F1FA]">
       <Navbar
@@ -604,9 +676,17 @@ export default function App() {
         onOpenAdmin={handleOpenAdmin}
         onLogout={handleLogout}
       />
+      {authError && (
+        <div
+          className="border-b border-rose-500/30 bg-rose-950/50 px-4 py-3 text-center text-sm text-rose-200"
+          role="alert"
+        >
+          {authError}
+        </div>
+      )}
 
       <main className="flex-1">
-        <HeroSection />
+        <HeroSection onRegisterSquad={handleHeroRegisterSquad} />
         <FeaturedGames onSelectGame={setSelectedGame} />
         <PlayGamesSection playerHandle={currentUser?.playerHandle} />
         <BattleRoyaleSpotlights

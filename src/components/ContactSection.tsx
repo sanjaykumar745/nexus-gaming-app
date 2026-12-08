@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import { push, ref, serverTimestamp, set } from 'firebase/database';
 import { CheckCircle2, Lock, Mail, MapPin, Send, ShieldCheck } from 'lucide-react';
-import type { TournamentRegistration as RegistrationRecord } from '../data/nexusData';
+import type {
+  RegistrationGame,
+  TournamentRegistration as RegistrationRecord,
+} from '../data/nexusData';
 import { auth, database } from '../firebase';
 
 interface ContactSectionProps {
@@ -11,7 +14,13 @@ interface ContactSectionProps {
   onRegistrationConfirmed?: (entry: RegistrationRecord) => void;
 }
 
-const DIVISIONS = ['Free Fire', 'BGMI', 'Valorant', 'Apex Legends', 'General Inquiry'];
+const DIVISIONS: RegistrationGame[] = [
+  'Free Fire',
+  'BGMI',
+  'Valorant',
+  'Apex Legends',
+  'General Inquiry',
+];
 
 function formatFirebaseWriteError(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err);
@@ -37,7 +46,7 @@ export function ContactSection({
   const [confirmedId, setConfirmedId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (selectedDivision && DIVISIONS.includes(selectedDivision)) {
+    if (selectedDivision && DIVISIONS.some((item) => item === selectedDivision)) {
       setDivision(selectedDivision);
       setConfirmedId(null);
       setError('');
@@ -91,6 +100,11 @@ export function ContactSection({
       now.getHours()
     ).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
+    const registrationGame =
+      DIVISIONS.find((item) => item === division) ?? 'General Inquiry';
+    const isTournamentRegistration =
+      registrationGame === 'Free Fire' || registrationGame === 'BGMI';
+
     setSubmitting(true);
     try {
       const registrationsListRef = ref(database, 'registrations');
@@ -105,9 +119,18 @@ export function ContactSection({
         gameDivision: division,
         squadTag: cleanTag,
         rosterDetails: trimmedMessage,
-        game: division === 'BGMI' ? 'BGMI' : 'Free Fire',
-        tournamentId: division === 'BGMI' ? 'bgmi-erangel-league' : 'ff-bermuda-cup',
-        tournamentName: `${division} Squad Registration`,
+        game: registrationGame,
+        tournamentId:
+          registrationGame === 'Free Fire'
+            ? 'ff-bermuda-cup'
+            : registrationGame === 'BGMI'
+            ? 'bgmi-erangel-league'
+            : registrationGame === 'General Inquiry'
+            ? 'general-inquiry'
+            : `${registrationGame.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-inquiry`,
+        tournamentName: isTournamentRegistration
+          ? `${registrationGame} Squad Registration`
+          : registrationGame,
         captainName: trimmedName,
         captainUid: 'Direct Entry',
         captainEmail: trimmedEmail,

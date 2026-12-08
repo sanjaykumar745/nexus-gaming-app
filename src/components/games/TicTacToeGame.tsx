@@ -436,8 +436,10 @@ export function TicTacToeGame({ defaultPlayerName = 'Player' }: TicTacToeGamePro
       await navigator.clipboard.writeText(roomState.code);
       setCopiedCode(true);
       setTimeout(() => setCopiedCode(false), 1800);
-    } catch {
-      // Clipboard fallback ignored
+      setOnlineError('');
+    } catch (error) {
+      console.warn('Could not copy the room code:', error);
+      setOnlineError('Could not copy the room code. Select and copy it manually.');
     }
   };
 

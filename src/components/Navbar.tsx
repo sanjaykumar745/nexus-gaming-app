@@ -37,12 +37,16 @@ export function Navbar({
     return () => window.clearTimeout(timeoutId);
   }, []);
 
+  useEffect(() => {
+    setAccountMenuOpen(false);
+  }, [currentUser?.id, currentUser?.role]);
+
   const handleLinkClick = () => {
     setMobileMenuOpen(false);
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-[#07060B]/88 backdrop-blur-md border-b border-purple-500/20">
+    <header className="sticky top-0 z-50 bg-[#07060B]/88 backdrop-blur-md border-b border-purple-500/20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
         {/* Zone 1: Single-line Brand Wordmark */}
         <a
@@ -133,8 +137,9 @@ export function Navbar({
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-navigation"
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg border border-purple-500/30 bg-[#120E1D] text-zinc-100 hover:border-purple-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+            className="md:hidden relative z-10 inline-flex touch-manipulation items-center justify-center w-11 h-11 rounded-lg border border-purple-500/30 bg-[#120E1D] text-zinc-100 hover:border-purple-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -144,8 +149,9 @@ export function Navbar({
       {/* Responsive Mobile Navigation Drawer */}
       {mobileMenuOpen && (
         <nav
+          id="mobile-navigation"
           aria-label="Mobile Navigation"
-          className="md:hidden border-t border-purple-500/20 bg-[#0B0912] px-4 py-3 space-y-1"
+          className="md:hidden relative z-10 border-t border-purple-500/20 bg-[#0B0912] px-4 py-3 space-y-1"
         >
           {[
             ...NAV_LINKS,

@@ -303,6 +303,11 @@ export const LEADERBOARD_PLAYERS: LeaderboardEntry[] = [
 ];
 
 export type TournamentGame = 'Free Fire' | 'BGMI';
+export type RegistrationGame =
+  | TournamentGame
+  | 'Valorant'
+  | 'Apex Legends'
+  | 'General Inquiry';
 export type TournamentStatus =
   | 'Open'
   | 'Filling Fast'
@@ -337,7 +342,7 @@ export interface SquadMember {
 export interface TournamentRegistration {
   id: string;
   userId: string;
-  game: TournamentGame;
+  game: RegistrationGame;
   tournamentId: string;
   tournamentName: string;
   captainName: string;

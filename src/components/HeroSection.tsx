@@ -2,7 +2,11 @@ import { ArrowRight, Trophy } from 'lucide-react';
 import { HERO_IMAGE, HERO_METRICS } from '../data/nexusData';
 import { ResilientImage } from './ResilientImage';
 
-export function HeroSection() {
+interface HeroSectionProps {
+  onRegisterSquad: (event: React.MouseEvent<HTMLAnchorElement>) => void;
+}
+
+export function HeroSection({ onRegisterSquad }: HeroSectionProps) {
   return (
     <section id="home" className="nexus-hud-hero relative overflow-hidden border-b border-cyan-300/20">
       <div className="nexus-hud-hero__grid" aria-hidden="true" />
@@ -66,6 +70,7 @@ export function HeroSection() {
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <a
                 href="#register"
+                onClick={onRegisterSquad}
                 className="inline-flex items-center gap-2.5 px-6 py-3 min-h-[46px] rounded-lg bg-cyan-300 hover:bg-cyan-200 text-[#03101a] text-sm font-bold shadow-[0_0_30px_rgba(34,211,238,0.28)] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200"
               >
                 Register Your Squad

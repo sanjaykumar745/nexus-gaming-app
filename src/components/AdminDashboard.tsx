@@ -528,7 +528,7 @@ export function AdminDashboard({
               <button
                 type="button"
                 onClick={exportCsv}
-                className="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 min-h-[38px] rounded-lg border border-purple-500/30 bg-[#151026] hover:bg-purple-600/30 text-xs font-semibold text-purple-200 transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-3.5 py-2 min-h-[38px] rounded-lg border border-purple-500/30 bg-[#151026] hover:bg-purple-600/30 text-xs font-semibold text-purple-200 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Download className="w-4 h-4" />
                 Export CSV

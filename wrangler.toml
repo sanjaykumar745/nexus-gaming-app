@@ -1,0 +1,8 @@
+name = "nexus-gaming-app"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-12-05"
+
+[[durable_objects.bindings]]
+name = "NOTIFICATION_OUTBOX"
+class_name = "NotificationOutbox"
+script_name = "nexus-gaming-notification-outbox"
