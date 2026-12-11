@@ -36,7 +36,11 @@ export function TournamentSchedule({
   };
 
   return (
-    <section id="schedule" className="py-20 lg:py-24 border-b border-purple-500/15 bg-[#07060B]">
+    <section
+      id="schedule"
+      data-soundfx="tournament"
+      className="py-20 lg:py-24 border-b border-purple-500/15 bg-[#07060B]"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
           <div>

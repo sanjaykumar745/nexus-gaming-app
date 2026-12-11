@@ -7,8 +7,8 @@
   min-height: 100svh;
   overflow: hidden;
   place-items: center;
-  background: #020711;
-  color: #e8fcff;
+  background: #050505;
+  color: #ffffff;
   isolation: isolate;
   font-family: inherit;
 }
@@ -25,9 +25,9 @@
   z-index: -1;
   overflow: hidden;
   background:
-    radial-gradient(ellipse at 50% 48%, rgba(3, 84, 121, 0.3), transparent 49%),
-    radial-gradient(ellipse at 50% 110%, rgba(0, 177, 218, 0.15), transparent 55%),
-    linear-gradient(145deg, #020711, #061322 55%, #020711);
+    radial-gradient(ellipse at 50% 48%, rgba(168, 85, 247, 0.2), transparent 49%),
+    radial-gradient(ellipse at 50% 110%, rgba(255, 48, 48, 0.12), transparent 55%),
+    linear-gradient(145deg, #050505, #120d1c 55%, #050505);
 }
 
 .nexus-cinematic-intro__grid {
@@ -35,8 +35,8 @@
   inset: -50%;
   opacity: 0.22;
   background-image:
-    linear-gradient(rgba(81, 225, 255, 0.15) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(81, 225, 255, 0.15) 1px, transparent 1px);
+    linear-gradient(rgba(168, 85, 247, 0.15) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(168, 85, 247, 0.15) 1px, transparent 1px);
   background-size: 64px 64px;
   mask-image: radial-gradient(ellipse at center, #000 8%, transparent 68%);
   transform: perspective(520px) rotateX(58deg) translateY(15%);
@@ -47,9 +47,9 @@
   top: 50%;
   left: 50%;
   aspect-ratio: 1;
-  border: 1px solid rgba(89, 231, 255, 0.2);
+  border: 1px solid rgba(168, 85, 247, 0.2);
   border-radius: 50%;
-  box-shadow: 0 0 36px rgba(0, 197, 255, 0.08), inset 0 0 36px rgba(0, 197, 255, 0.06);
+  box-shadow: 0 0 36px rgba(168, 85, 247, 0.08), inset 0 0 36px rgba(168, 85, 247, 0.06);
   transform: translate(-50%, -50%);
 }
 
@@ -61,7 +61,7 @@
 .nexus-cinematic-intro__orbit--inner {
   width: min(58vw, 610px);
   border-style: dashed;
-  border-color: rgba(91, 220, 255, 0.13);
+  border-color: rgba(255, 48, 48, 0.14);
   animation: nexus-intro-orbit 48s linear infinite reverse;
 }
 
@@ -72,7 +72,7 @@
   width: 100%;
   height: 24%;
   opacity: 0.3;
-  background: linear-gradient(180deg, transparent, rgba(48, 213, 255, 0.12), transparent);
+  background: linear-gradient(180deg, transparent, rgba(168, 85, 247, 0.12), transparent);
   animation: nexus-intro-scan 8s ease-in-out infinite;
 }
 
@@ -80,7 +80,7 @@
   z-index: 0;
   object-fit: cover;
   opacity: 0;
-  background: #020711;
+  background: #050505;
   transition: opacity 700ms ease;
 }
 
@@ -107,7 +107,7 @@
   justify-content: center;
   gap: 0.65rem;
   margin: 0 0 1.6rem;
-  color: rgba(168, 243, 255, 0.78);
+  color: rgba(216, 180, 254, 0.82);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: clamp(0.58rem, 1.5vw, 0.76rem);
   font-weight: 600;
@@ -119,8 +119,8 @@
   height: 0.48rem;
   flex: 0 0 auto;
   border-radius: 50%;
-  background: #69f4ff;
-  box-shadow: 0 0 12px #32dfff;
+  background: #39ff14;
+  box-shadow: 0 0 12px rgba(57, 255, 20, 0.78);
   animation: nexus-intro-pulse 1.8s ease-in-out infinite;
 }
 
@@ -129,25 +129,25 @@
   flex-direction: column;
   gap: 0.14em;
   margin: 0;
-  color: #effeff;
+  color: #ffffff;
   font-size: clamp(2.5rem, 9.5vw, 7.4rem);
   font-weight: 800;
   letter-spacing: 0.045em;
   line-height: 0.98;
-  text-shadow: 0 0 14px rgba(126, 241, 255, 0.45), 0 0 54px rgba(0, 184, 255, 0.3);
+  text-shadow: 0 0 14px rgba(168, 85, 247, 0.45), 0 0 54px rgba(168, 85, 247, 0.3);
   animation: nexus-intro-glow 3.2s ease-in-out infinite;
 }
 
 .nexus-cinematic-intro__title strong {
-  color: #83f0ff;
+  color: #ff3030;
   font-size: 0.82em;
   letter-spacing: 0.1em;
-  text-shadow: 0 0 12px rgba(106, 238, 255, 0.8), 0 0 38px rgba(0, 187, 255, 0.55);
+  text-shadow: 0 0 12px rgba(255, 48, 48, 0.8), 0 0 38px rgba(255, 48, 48, 0.45);
 }
 
 .nexus-cinematic-intro__subtitle {
   margin: 1.6rem 0 2.2rem;
-  color: rgba(196, 237, 247, 0.6);
+  color: rgba(216, 180, 254, 0.65);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: clamp(0.62rem, 1.6vw, 0.8rem);
   letter-spacing: 0.32em;
@@ -161,11 +161,11 @@
   justify-content: center;
   gap: 0.8rem;
   padding: 0.85rem 1.7rem;
-  border: 1px solid rgba(126, 239, 255, 0.82);
+  border: 1px solid rgba(57, 255, 20, 0.82);
   border-radius: 4px;
-  background: linear-gradient(110deg, rgba(12, 118, 157, 0.78), rgba(7, 42, 69, 0.92));
-  box-shadow: 0 0 24px rgba(0, 198, 255, 0.2), inset 0 0 18px rgba(0, 198, 255, 0.1);
-  color: #e6fcff;
+  background: linear-gradient(110deg, rgba(57, 255, 20, 0.9), rgba(57, 255, 20, 0.72));
+  box-shadow: 0 0 24px rgba(57, 255, 20, 0.2), inset 0 0 18px rgba(57, 255, 20, 0.1);
+  color: #050505;
   cursor: pointer;
   font: inherit;
   font-size: 0.92rem;
@@ -176,19 +176,19 @@
 }
 
 .nexus-cinematic-intro__play:hover {
-  background: linear-gradient(110deg, rgba(12, 151, 191, 0.94), rgba(7, 57, 86, 0.98));
-  box-shadow: 0 0 34px rgba(0, 213, 255, 0.38), inset 0 0 20px rgba(0, 198, 255, 0.18);
+  background: linear-gradient(110deg, rgba(82, 255, 50, 0.98), rgba(57, 255, 20, 0.86));
+  box-shadow: 0 0 34px rgba(57, 255, 20, 0.38), inset 0 0 20px rgba(57, 255, 20, 0.18);
   transform: translateY(-2px);
 }
 
 .nexus-cinematic-intro__play:focus-visible,
 .nexus-cinematic-intro__skip:focus-visible {
-  outline: 2px solid #a6f7ff;
+  outline: 2px solid #39ff14;
   outline-offset: 4px;
 }
 
 .nexus-cinematic-intro__play-icon {
-  color: #8cf5ff;
+  color: #050505;
   font-size: 0.8rem;
 }
 
@@ -202,10 +202,10 @@
   align-items: center;
   gap: 0.65rem;
   padding: 0.5rem 0.85rem;
-  border: 1px solid rgba(166, 236, 249, 0.3);
+  border: 1px solid rgba(168, 85, 247, 0.35);
   border-radius: 3px;
-  background: rgba(2, 14, 26, 0.62);
-  color: rgba(225, 249, 255, 0.86);
+  background: rgba(18, 13, 28, 0.85);
+  color: rgba(255, 255, 255, 0.9);
   cursor: pointer;
   font: inherit;
   font-size: 0.72rem;
@@ -216,12 +216,12 @@
 }
 
 .nexus-cinematic-intro__skip:hover {
-  border-color: rgba(132, 239, 255, 0.72);
-  background: rgba(6, 43, 62, 0.86);
+  border-color: rgba(168, 85, 247, 0.72);
+  background: rgba(168, 85, 247, 0.16);
 }
 
 .nexus-cinematic-intro__skip span {
-  color: #7defff;
+  color: #a855f7;
   font-size: 1rem;
 }
 

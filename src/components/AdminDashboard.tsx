@@ -4,6 +4,7 @@ import {
   ChevronDown,
   ChevronUp,
   Download,
+  Eye,
   Pencil,
   Plus,
   Search,
@@ -20,6 +21,7 @@ import {
   TournamentStatus,
   UserAccount,
 } from '../data/nexusData';
+import type { AdminKnockoutBracket } from '../data/knockout';
 import {
   ADMIN_UID,
   auth,
@@ -59,9 +61,19 @@ interface AdminDashboardProps {
   onUpdateTournament: (id: string, data: TournamentFormInput) => Promise<void>;
   onDeleteTournament: (id: string) => Promise<void>;
   onImportStarterTournaments: () => Promise<void>;
+  knockoutBrackets: AdminKnockoutBracket[];
+  onKnockoutAction: (
+    tournamentId: string,
+    action: Record<string, unknown>
+  ) => Promise<void>;
+  onLoadKnockoutScreenshot: (
+    tournamentId: string,
+    matchId: string,
+    submissionId: string
+  ) => Promise<Blob>;
 }
 
-type AdminTab = 'registrations' | 'tournaments';
+type AdminTab = 'registrations' | 'tournaments' | 'knockout';
 type GameFilter = 'All' | 'Free Fire' | 'BGMI';
 type StatusFilter = 'all' | RegistrationStatus;
 
@@ -134,6 +146,9 @@ export function AdminDashboard({
   onUpdateTournament,
   onDeleteTournament,
   onImportStarterTournaments,
+  knockoutBrackets,
+  onKnockoutAction,
+  onLoadKnockoutScreenshot,
 }: AdminDashboardProps) {
   const isVerifiedAdmin = Boolean(
     currentUser &&
@@ -169,6 +184,59 @@ export function AdminDashboard({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [importingStarter, setImportingStarter] = useState(false);
+  const [knockoutError, setKnockoutError] = useState('');
+  const [knockoutBusy, setKnockoutBusy] = useState('');
+  const [screenshotPreview, setScreenshotPreview] = useState<{
+    url: string;
+    title: string;
+  } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (screenshotPreview) URL.revokeObjectURL(screenshotPreview.url);
+    };
+  }, [screenshotPreview]);
+
+  const performKnockoutAction = async (
+    tournamentId: string,
+    key: string,
+    action: Record<string, unknown>
+  ) => {
+    setKnockoutError('');
+    setKnockoutBusy(key);
+    try {
+      await onKnockoutAction(tournamentId, action);
+    } catch (error) {
+      setKnockoutError(
+        error instanceof Error ? error.message : 'Knockout action could not be completed.'
+      );
+    } finally {
+      setKnockoutBusy('');
+    }
+  };
+
+  const openScreenshotPreview = async (
+    tournamentId: string,
+    matchId: string,
+    submissionId: string,
+    title: string
+  ) => {
+    setKnockoutError('');
+    setKnockoutBusy(`screenshot:${submissionId}`);
+    try {
+      const blob = await onLoadKnockoutScreenshot(tournamentId, matchId, submissionId);
+      setScreenshotPreview((previous) => {
+        if (previous) URL.revokeObjectURL(previous.url);
+        return { url: URL.createObjectURL(blob), title };
+      });
+    } catch (error) {
+      setKnockoutError(
+        error instanceof Error ? error.message : 'Could not load the private screenshot.'
+      );
+    } finally {
+      setKnockoutBusy('');
+    }
+  };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -482,7 +550,9 @@ export function AdminDashboard({
             >
               {activeTab === 'registrations'
                 ? 'Tournament Registration Manager'
-                : 'Tournament Management'}
+                : activeTab === 'tournaments'
+                ? 'Tournament Management'
+                : 'Knockout Match Review'}
             </h2>
           </div>
 
@@ -520,6 +590,20 @@ export function AdminDashboard({
                 >
                   <Trophy className="w-3.5 h-3.5" />
                   Tournaments ({tournaments.length})
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'knockout'}
+                  onClick={() => setActiveTab('knockout')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                    activeTab === 'knockout'
+                      ? 'bg-purple-600 text-white'
+                      : 'text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  <Trophy className="w-3.5 h-3.5" />
+                  Knockout
                 </button>
               </div>
             )}
@@ -871,7 +955,7 @@ export function AdminDashboard({
                 </div>
               </div>
             </>
-          ) : (
+          ) : activeTab === 'tournaments' ? (
             /* TOURNAMENT MANAGEMENT SECTION */
             <>
               {tournamentsNotice && (
@@ -1407,6 +1491,285 @@ export function AdminDashboard({
                 </div>
               </div>
             </>
+          ) : (
+            <section aria-label="Knockout tournament administration" className="space-y-5">
+              <div>
+                <h3 className="font-display text-xl font-bold text-white">
+                  Bracket generation and result review
+                </h3>
+                <p className="mt-1 text-sm text-zinc-400">
+                  Generate draft brackets from approved squads, confirm them to open matches,
+                  then verify captain-submitted evidence before advancing winners.
+                </p>
+              </div>
+
+              {knockoutError && (
+                <p role="alert" className="rounded-lg border border-rose-500/35 bg-rose-950/30 p-3 text-sm text-rose-200">
+                  {knockoutError}
+                </p>
+              )}
+
+              {screenshotPreview && (
+                <div className="rounded-xl border border-purple-500/30 bg-[#120D1C] p-4">
+                  <div className="mb-3 flex items-center justify-between gap-3">
+                    <h4 className="font-semibold text-white">{screenshotPreview.title}</h4>
+                    <button
+                      type="button"
+                      onClick={() => setScreenshotPreview(null)}
+                      className="rounded-md border border-white/15 px-3 py-1.5 text-xs text-zinc-200 hover:text-white"
+                    >
+                      Close
+                    </button>
+                  </div>
+                  <img
+                    src={screenshotPreview.url}
+                    alt={`Private match result evidence: ${screenshotPreview.title}`}
+                    className="max-h-[65vh] max-w-full rounded-lg object-contain"
+                  />
+                </div>
+              )}
+
+              {tournaments.map((tournament) => {
+                const bracket = knockoutBrackets.find(
+                  (entry) => entry.tournamentId === tournament.id
+                );
+                const busy = knockoutBusy === `bracket:${tournament.id}`;
+                return (
+                  <article
+                    key={tournament.id}
+                    className="rounded-xl border border-purple-500/25 bg-[#120D1C] p-4 sm:p-5"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <h4 className="font-display text-lg font-bold text-white">
+                          {tournament.title}
+                        </h4>
+                        <p className="text-xs text-zinc-400">
+                          {bracket
+                            ? `${bracket.status} · ${bracket.matches.length} matches`
+                            : 'No bracket generated'}
+                        </p>
+                      </div>
+                      {!bracket && hasCloudTournaments && (
+                        <button
+                          type="button"
+                          disabled={knockoutBusy !== ''}
+                          onClick={() =>
+                            void performKnockoutAction(
+                              tournament.id,
+                              `bracket:${tournament.id}`,
+                              { action: 'generate' }
+                            )
+                          }
+                          className="min-h-10 rounded-lg border border-[#39FF14]/30 bg-[#39FF14]/10 px-4 text-xs font-semibold text-[#39FF14] hover:bg-[#39FF14]/15 disabled:opacity-50"
+                        >
+                          {busy ? 'Generating...' : 'Generate random bracket'}
+                        </button>
+                      )}
+                      {bracket?.status === 'draft' && (
+                        <button
+                          type="button"
+                          disabled={knockoutBusy !== ''}
+                          onClick={() =>
+                            void performKnockoutAction(
+                              tournament.id,
+                              `bracket:${tournament.id}`,
+                              { action: 'confirm' }
+                            )
+                          }
+                          className="min-h-10 rounded-lg bg-purple-600 px-4 text-xs font-semibold text-white hover:bg-purple-500 disabled:opacity-50"
+                        >
+                          {busy ? 'Confirming...' : 'Confirm bracket'}
+                        </button>
+                      )}
+                    </div>
+
+                    {bracket && (
+                      <div className="mt-4 space-y-4">
+                        {bracket.champion && (
+                          <p className="rounded-lg border border-[#39FF14]/30 bg-[#39FF14]/10 p-3 text-sm font-bold text-[#39FF14]">
+                            Champion: {bracket.champion.squadName}
+                          </p>
+                        )}
+                        {bracket.rounds.map((round) => (
+                          <section key={round.number} aria-label={round.name}>
+                            <h5 className="mb-2 text-sm font-semibold text-[#FF3030]">
+                              {round.name}
+                            </h5>
+                            <div className="grid gap-3 lg:grid-cols-2">
+                              {round.matchIds.map((matchId) => {
+                                const match = bracket.matches.find(
+                                  (entry) => entry.id === matchId
+                                );
+                                if (!match) return null;
+                                const pendingSubmission = match.submissions.find(
+                                  (submission) =>
+                                    submission.id === match.currentSubmissionId &&
+                                    submission.status === 'pending'
+                                );
+                                const makeDecision = (
+                                  decision: string,
+                                  winnerRegistrationId?: string
+                                ) => {
+                                  const submissionId =
+                                    pendingSubmission?.id ??
+                                    [...match.submissions]
+                                      .reverse()
+                                      .find((submission) => submission.status === 'tie')?.id;
+                                  void performKnockoutAction(
+                                    bracket.tournamentId,
+                                    `${match.id}:${decision}`,
+                                    {
+                                      action: 'review',
+                                      matchId: match.id,
+                                      ...(submissionId ? { submissionId } : {}),
+                                      decision,
+                                      ...(winnerRegistrationId
+                                        ? { winnerRegistrationId }
+                                        : {}),
+                                    }
+                                  );
+                                };
+                                return (
+                                  <div
+                                    key={match.id}
+                                    className="rounded-lg border border-white/10 bg-black/20 p-3"
+                                  >
+                                    <div className="mb-2 flex items-center justify-between gap-2">
+                                      <span className="text-xs font-semibold text-purple-300">
+                                        {round.name} · Match {match.position}
+                                      </span>
+                                      <span className="text-[10px] uppercase text-zinc-400">
+                                        {match.status.replace('_', ' ')}
+                                      </span>
+                                    </div>
+                                    {[match.participantA, match.participantB].map((squad) => (
+                                      <p
+                                        key={squad?.registrationId ?? 'empty-slot'}
+                                        className={`border-t border-white/10 py-1.5 text-xs ${
+                                          match.winner?.registrationId === squad?.registrationId
+                                            ? 'font-semibold text-[#39FF14]'
+                                            : 'text-zinc-200'
+                                        }`}
+                                      >
+                                        {squad ? `[${squad.squadTag}] ${squad.squadName}` : 'TBD'}
+                                        {match.winner?.registrationId === squad?.registrationId
+                                          ? ' · Winner'
+                                          : ''}
+                                      </p>
+                                    ))}
+
+                                    {pendingSubmission && (
+                                      <div className="mt-3 space-y-2 border-t border-purple-500/20 pt-3">
+                                        <p className="text-xs text-zinc-300">
+                                          Screenshot submitted{' '}
+                                          {new Date(pendingSubmission.submittedAt).toLocaleString()}
+                                        </p>
+                                        <button
+                                          type="button"
+                                          disabled={knockoutBusy !== ''}
+                                          onClick={() =>
+                                            void openScreenshotPreview(
+                                              bracket.tournamentId,
+                                              match.id,
+                                              pendingSubmission.id,
+                                              `${round.name} · Match ${match.position}`
+                                            )
+                                          }
+                                          className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-purple-400/35 px-3 text-xs font-semibold text-purple-200 hover:bg-purple-500/15 disabled:opacity-50"
+                                        >
+                                          <Eye className="h-4 w-4" aria-hidden="true" />
+                                          {knockoutBusy === `screenshot:${pendingSubmission.id}`
+                                            ? 'Loading evidence...'
+                                            : 'View private screenshot'}
+                                        </button>
+                                        <div className="flex flex-wrap gap-2">
+                                          {[match.participantA, match.participantB]
+                                            .filter(
+                                              (squad): squad is NonNullable<typeof squad> =>
+                                                squad !== null
+                                            )
+                                            .map((squad) => (
+                                              <button
+                                                key={squad.registrationId}
+                                                type="button"
+                                                disabled={knockoutBusy !== ''}
+                                                onClick={() =>
+                                                  makeDecision('approve', squad.registrationId)
+                                                }
+                                                className="min-h-9 rounded-lg bg-[#39FF14]/15 px-3 text-xs font-semibold text-[#39FF14] hover:bg-[#39FF14]/25 disabled:opacity-50"
+                                              >
+                                                Approve {squad.squadName}
+                                              </button>
+                                            ))}
+                                          <button
+                                            type="button"
+                                            disabled={knockoutBusy !== ''}
+                                            onClick={() => makeDecision('tie')}
+                                            className="min-h-9 rounded-lg border border-amber-400/30 px-3 text-xs font-semibold text-amber-200 hover:bg-amber-500/10 disabled:opacity-50"
+                                          >
+                                            Mark tie
+                                          </button>
+                                          <button
+                                            type="button"
+                                            disabled={knockoutBusy !== ''}
+                                            onClick={() => makeDecision('reject')}
+                                            className="min-h-9 rounded-lg border border-rose-400/30 px-3 text-xs font-semibold text-rose-200 hover:bg-rose-500/10 disabled:opacity-50"
+                                          >
+                                            Reject
+                                          </button>
+                                        </div>
+                                      </div>
+                                    )}
+
+                                    {match.status === 'tie' && (
+                                      <div className="mt-3 space-y-2 border-t border-amber-500/20 pt-3">
+                                        <p className="text-xs text-amber-200">
+                                          Tie: request a replay or select an admin-approved tie-break winner.
+                                        </p>
+                                        <div className="flex flex-wrap gap-2">
+                                          {[match.participantA, match.participantB]
+                                            .filter(
+                                              (squad): squad is NonNullable<typeof squad> =>
+                                                squad !== null
+                                            )
+                                            .map((squad) => (
+                                              <button
+                                                key={squad.registrationId}
+                                                type="button"
+                                                disabled={knockoutBusy !== ''}
+                                                onClick={() =>
+                                                  makeDecision(
+                                                    'tie-break',
+                                                    squad.registrationId
+                                                  )
+                                                }
+                                                className="min-h-9 rounded-lg border border-amber-400/30 px-3 text-xs font-semibold text-amber-100 hover:bg-amber-500/10 disabled:opacity-50"
+                                              >
+                                                Tie-break: {squad.squadName}
+                                              </button>
+                                            ))}
+                                        </div>
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </section>
+                        ))}
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+
+              {!hasCloudTournaments && (
+                <p className="rounded-lg border border-amber-500/30 bg-amber-950/20 p-3 text-sm text-amber-100">
+                  Publish or import tournaments into Firebase before generating a bracket.
+                </p>
+              )}
+            </section>
           )}
         </div>
       </div>

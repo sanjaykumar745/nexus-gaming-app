@@ -12,7 +12,9 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit && tsc -p tsconfig.cloudflare.json --noEmit",
     "test:registration-notifications": "node --import tsx --test tests/registrationNotifications.test.ts",
-    "test:approval": "node --import tsx --test tests/squadApproval.test.ts"
+    "test:approval": "node --import tsx --test tests/squadApproval.test.ts",
+    "test:knockout": "node --import tsx --test tests/knockout.test.ts",
+    "test:soundfx": "node --import tsx --test tests/soundFx.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

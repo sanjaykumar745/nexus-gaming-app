@@ -4,20 +4,65 @@
   --font-display: "Barlow Condensed", sans-serif;
   --font-sans: "Plus Jakarta Sans", sans-serif;
   --font-mono: "JetBrains Mono", monospace;
+  --color-nexus-black: #050505;
+  --color-nexus-red: #ff3030;
+  --color-nexus-purple: #a855f7;
+  --color-nexus-green: #39ff14;
+  --color-nexus-surface: #120d1c;
+  --color-nexus-white: #ffffff;
+}
+
+:root {
+  --nexus-bg: var(--color-nexus-black);
+  --nexus-red: var(--color-nexus-red);
+  --nexus-purple: var(--color-nexus-purple);
+  --nexus-green: var(--color-nexus-green);
+  --nexus-surface: var(--color-nexus-surface);
+  --nexus-text: var(--color-nexus-white);
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
-    background-color: #07060B;
-    color: #F4F1FA;
+    background-color: var(--nexus-bg);
+    color: var(--nexus-text);
     scroll-behavior: smooth;
     scroll-padding-top: 5rem;
+  }
+
+  body {
+    min-width: 320px;
+    background-color: var(--nexus-bg);
+    color: var(--nexus-text);
   }
 
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
   }
+}
+
+[class~="bg-[#07060B]"],
+[class~="bg-[#090710]"] {
+  background-color: var(--nexus-bg);
+}
+
+[class~="bg-[#100D1B]"],
+[class~="bg-[#120E1D]"],
+[class~="bg-[#120E1E]"],
+[class~="bg-[#130E22]"],
+[class~="bg-[#140F24]"],
+[class~="bg-[#151026]"] {
+  background-color: var(--nexus-surface);
+}
+
+[class~="bg-purple-600"] {
+  background-color: var(--nexus-green);
+  color: var(--nexus-bg);
+  box-shadow: 0 0 18px -5px rgba(57, 255, 20, 0.48);
+}
+
+[class~="bg-purple-600"]:hover {
+  background-color: #52ff32;
 }
 
 .nexus-admin-dashboard {
@@ -144,10 +189,13 @@
 }
 
 .neon-edge {
+  background-color: var(--nexus-surface);
+  background-image: linear-gradient(145deg, rgba(168, 85, 247, 0.12), transparent 58%, rgba(255, 48, 48, 0.04));
   box-shadow: 0 0 0 1px rgba(168, 85, 247, 0.25), 0 12px 32px -12px rgba(147, 51, 234, 0.32);
 }
 
 .neon-edge-hover {
+  background-image: linear-gradient(145deg, rgba(168, 85, 247, 0.09), transparent 62%);
   transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -158,16 +206,25 @@
 }
 
 .neon-button {
-  box-shadow: 0 0 24px -4px rgba(147, 51, 234, 0.55);
+  background-color: var(--nexus-green);
+  color: var(--nexus-bg);
+  box-shadow: 0 0 24px -4px rgba(57, 255, 20, 0.42);
   transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1), background-color 160ms ease;
 }
 
 .neon-button:hover {
-  box-shadow: 0 0 32px -2px rgba(168, 85, 247, 0.72);
+  background-color: #52ff32;
+  box-shadow: 0 0 32px -2px rgba(57, 255, 20, 0.62);
 }
 
 .neon-button:active {
   transform: scale(0.98);
+}
+
+.nexus-hud-hero h1,
+#schedule h2,
+#register h2 {
+  text-shadow: 0 0 22px rgba(255, 48, 48, 0.18);
 }
 
 .nexus-hologram {
@@ -349,26 +406,26 @@
   align-items: center;
   gap: 0.55rem;
   width: fit-content;
-  color: #a5f3fc;
+  color: var(--nexus-green);
   font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.18em;
-  text-shadow: 0 0 14px rgba(34, 211, 238, 0.65);
+  text-shadow: 0 0 14px rgba(57, 255, 20, 0.4);
 }
 
 .nexus-status__indicator {
   width: 0.5rem;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: #67e8f9;
-  box-shadow: 0 0 10px 2px rgba(34, 211, 238, 0.8);
+  background: var(--nexus-green);
+  box-shadow: 0 0 10px 2px rgba(57, 255, 20, 0.8);
   animation: nexus-status-pulse 1.8s ease-in-out infinite;
 }
 
 .nexus-hud-hero {
   isolation: isolate;
-  background: #030811;
+  background: var(--nexus-bg);
 }
 
 .nexus-hud-hero__grid {
@@ -378,8 +435,8 @@
   pointer-events: none;
   opacity: 0.16;
   background-image:
-    linear-gradient(rgba(103, 232, 249, 0.14) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(103, 232, 249, 0.14) 1px, transparent 1px);
+    linear-gradient(rgba(168, 85, 247, 0.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(168, 85, 247, 0.14) 1px, transparent 1px);
   background-size: 64px 64px;
   mask-image: linear-gradient(90deg, black, transparent 88%);
 }
@@ -393,7 +450,7 @@
   position: absolute;
   width: 1.25rem;
   height: 1.25rem;
-  border-color: rgba(103, 232, 249, 0.62);
+  border-color: rgba(255, 48, 48, 0.55);
   content: "";
   pointer-events: none;
 }
@@ -417,11 +474,11 @@
   z-index: 2;
   display: flex;
   gap: 1.25rem;
-  color: rgba(165, 243, 252, 0.65);
+  color: rgba(216, 180, 254, 0.7);
   font-family: var(--font-mono);
   font-size: 0.625rem;
   letter-spacing: 0.14em;
-  text-shadow: 0 0 12px rgba(34, 211, 238, 0.5);
+  text-shadow: 0 0 12px rgba(168, 85, 247, 0.45);
   pointer-events: none;
 }
 
@@ -438,9 +495,7 @@
 .nexus-hud-hero__metrics {
   position: relative;
   z-index: 2;
-  background:
-    linear-gradient(90deg, rgba(8, 24, 37, 0.98), rgba(4, 12, 22, 0.98)),
-    #050b13;
+  background: linear-gradient(90deg, rgba(18, 13, 28, 0.98), rgba(5, 5, 5, 0.98));
 }
 
 .nexus-assistant {

@@ -170,6 +170,10 @@
         }
       }
     },
+    "knockoutTournaments": {
+      ".read": false,
+      ".write": false
+    },
     "contacts": {
       ".indexOn": ["userId"],
       ".read": "auth != null && (auth.uid === 'QPEiTtZqvAWiKI0ixjuAOIrIHcL2' || (query.orderByChild == 'userId' && query.equalTo == auth.uid))",

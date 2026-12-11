@@ -23,6 +23,7 @@ import { Footer } from './components/Footer';
 import { GameDetailModal } from './components/GameDetailModal';
 import { HeroSection } from './components/HeroSection';
 import { LeaderboardSection } from './components/LeaderboardSection';
+import { KnockoutBracketSection } from './components/KnockoutBracketSection';
 import { Navbar } from './components/Navbar';
 import { NewsSection } from './components/NewsSection';
 import { PlayGamesSection } from './components/games/PlayGamesSection';
@@ -30,6 +31,8 @@ import { TournamentDetailModal } from './components/TournamentDetailModal';
 import { TournamentRegistration } from './components/TournamentRegistration';
 import { TournamentSchedule } from './components/TournamentSchedule';
 import { VoiceAssistant } from './components/VoiceAssistant';
+import type { AdminKnockoutBracket, PublicKnockoutBracket } from './data/knockout';
+import { soundFx } from './utils/soundFx';
 import {
   GameItem,
   RegistrationStatus,
@@ -126,7 +129,162 @@ export default function App() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [adminOpen, setAdminOpen] = useState(false);
   const [showIntro, setShowIntro] = useState(true);
+  const [knockoutBrackets, setKnockoutBrackets] = useState<PublicKnockoutBracket[]>([]);
+  const [adminKnockoutBrackets, setAdminKnockoutBrackets] = useState<
+    AdminKnockoutBracket[]
+  >([]);
+  const [knockoutNotice, setKnockoutNotice] = useState<string | null>(null);
   const authStateSequence = useRef(0);
+
+  const refreshKnockoutBrackets = async () => {
+    try {
+      const response = await fetch('/api/knockout', { cache: 'no-store' });
+      if (!response.ok) {
+        const result = (await response.json()) as { error?: string };
+        throw new Error(result.error ?? 'Could not load tournament brackets.');
+      }
+      const brackets = (await response.json()) as PublicKnockoutBracket[];
+      setKnockoutBrackets(brackets);
+      setKnockoutNotice(null);
+    } catch (error) {
+      setKnockoutNotice(
+        error instanceof Error ? error.message : 'Could not load tournament brackets.'
+      );
+    }
+  };
+
+  const refreshAdminKnockoutBrackets = async () => {
+    const activeUser = auth.currentUser;
+    if (!activeUser || !isVerifiedAdminUid(activeUser.uid)) return;
+    const idToken = await activeUser.getIdToken();
+    const response = await fetch('/api/knockout/admin', {
+      headers: { Authorization: `Bearer ${idToken}` },
+      cache: 'no-store',
+    });
+    const result: unknown = await response.json();
+    if (!response.ok) {
+      const message =
+        typeof result === 'object' &&
+        result !== null &&
+        'error' in result &&
+        typeof result.error === 'string'
+          ? result.error
+          : 'Could not load admin match results.';
+      throw new Error(message);
+    }
+    setAdminKnockoutBrackets(result as AdminKnockoutBracket[]);
+  };
+
+  const handleKnockoutAdminAction = async (
+    tournamentId: string,
+    action: Record<string, unknown>
+  ) => {
+    const activeUser = auth.currentUser;
+    if (!activeUser || !isVerifiedAdminUid(activeUser.uid)) {
+      throw new Error('Verified admin access is required.');
+    }
+    const idToken = await activeUser.getIdToken();
+    const response = await fetch(`/api/knockout/${encodeURIComponent(tournamentId)}`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${idToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(action),
+    });
+    const result: unknown = await response.json();
+    if (!response.ok) {
+      const message =
+        typeof result === 'object' &&
+        result !== null &&
+        'error' in result &&
+        typeof result.error === 'string'
+          ? result.error
+          : 'The knockout action could not be completed.';
+      throw new Error(message);
+    }
+    await Promise.all([refreshKnockoutBrackets(), refreshAdminKnockoutBrackets()]);
+  };
+
+  const loadKnockoutScreenshot = async (
+    tournamentId: string,
+    matchId: string,
+    submissionId: string
+  ): Promise<Blob> => {
+    const activeUser = auth.currentUser;
+    if (!activeUser || !isVerifiedAdminUid(activeUser.uid)) {
+      throw new Error('Verified admin access is required.');
+    }
+    const idToken = await activeUser.getIdToken();
+    const queryParams = new URLSearchParams({ matchId, submissionId });
+    const response = await fetch(
+      `/api/knockout/${encodeURIComponent(tournamentId)}/screenshot?${queryParams}`,
+      { headers: { Authorization: `Bearer ${idToken}` }, cache: 'no-store' }
+    );
+    if (!response.ok) {
+      const result = (await response.json()) as { error?: string };
+      throw new Error(result.error ?? 'Could not load the private screenshot.');
+    }
+    return response.blob();
+  };
+
+  useEffect(() => {
+    void refreshKnockoutBrackets();
+    const intervalId = window.setInterval(() => void refreshKnockoutBrackets(), 15_000);
+    return () => window.clearInterval(intervalId);
+  }, []);
+
+  useEffect(() => {
+    if (!adminOpen || !firebaseUid || !isVerifiedAdminUid(firebaseUid)) return;
+    void refreshAdminKnockoutBrackets().catch((error: unknown) => {
+      setKnockoutNotice(
+        error instanceof Error ? error.message : 'Could not load admin match results.'
+      );
+    });
+  }, [adminOpen, firebaseUid]);
+
+  useEffect(() => {
+    const findControl = (target: EventTarget | null) => {
+      if (!(target instanceof Element)) return null;
+      return target.closest(
+        'button:not(:disabled), a[href], [role="button"], input[type="submit"]'
+      );
+    };
+
+    const isSoundControl = (control: Element | null) =>
+      control !== null &&
+      control.getAttribute('aria-disabled') !== 'true' &&
+      !control.closest('.nexus-assistant');
+
+    const unlockForInteraction = (event: MouseEvent) => {
+      const control = findControl(event.target);
+      if (isSoundControl(control)) soundFx.unlock();
+    };
+
+    const playInteractionSound = (event: MouseEvent) => {
+      const control = findControl(event.target);
+      if (!isSoundControl(control) || !control) return;
+
+      const soundType =
+        control.getAttribute('data-soundfx') ??
+        control.closest('[data-soundfx]')?.getAttribute('data-soundfx');
+      if (soundType === 'off') return;
+      if (soundType === 'menu') {
+        soundFx.menu();
+      } else if (soundType === 'tournament') {
+        soundFx.tournament();
+      } else {
+        soundFx.click();
+      }
+    };
+
+    document.addEventListener('click', unlockForInteraction, true);
+    document.addEventListener('click', playInteractionSound);
+    return () => {
+      document.removeEventListener('click', unlockForInteraction, true);
+      document.removeEventListener('click', playInteractionSound);
+    };
+  }, []);
 
   const openAuthModal = (reason?: string) => {
     setAuthReason(reason);
@@ -669,7 +827,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#07060B] text-[#F4F1FA]">
+    <div className="min-h-screen flex flex-col bg-[#050505] text-white">
       <Navbar
         currentUser={currentUser}
         onOpenAuth={() => openAuthModal()}
@@ -699,6 +857,14 @@ export default function App() {
           onViewDetails={(match, filledSlots) =>
             setSelectedTournamentDetail({ match, filledSlots })
           }
+        />
+        <KnockoutBracketSection
+          tournaments={displayedTournaments}
+          brackets={knockoutBrackets}
+          registrations={userRegistrations}
+          currentUser={currentUser}
+          notice={knockoutNotice}
+          onRefresh={refreshKnockoutBrackets}
         />
         <TournamentRegistration
           activeGame={registrationGame}
@@ -778,6 +944,9 @@ export default function App() {
         onUpdateTournament={handleUpdateTournament}
         onDeleteTournament={handleDeleteTournament}
         onImportStarterTournaments={handleImportStarterTournaments}
+        knockoutBrackets={adminKnockoutBrackets}
+        onKnockoutAction={handleKnockoutAdminAction}
+        onLoadKnockoutScreenshot={loadKnockoutScreenshot}
       />
 
       <VoiceAssistant />

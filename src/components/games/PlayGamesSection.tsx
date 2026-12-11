@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
-import { Grid3X3, Play, Sparkles, Volume2, VolumeX, Zap } from 'lucide-react';
-import { soundFx } from '../../utils/soundFx';
+import { Grid3X3, Play, Sparkles, Zap } from 'lucide-react';
+import { SoundToggle } from '../SoundToggle';
 import { MemoryMatchGame } from './MemoryMatchGame';
 import { SnakeGame } from './SnakeGame';
 import { TicTacToeGame } from './TicTacToeGame';
@@ -50,18 +50,11 @@ const ARCADE_CATALOG: Array<{
 
 export function PlayGamesSection({ playerHandle }: PlayGamesSectionProps) {
   const [activeGame, setActiveGame] = useState<ArcadeGameId>('tictactoe');
-  const [muted, setMuted] = useState(false);
   const stageRef = useRef<HTMLDivElement | null>(null);
 
   const handleLaunchGame = (gameId: ArcadeGameId) => {
     setActiveGame(gameId);
     stageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  };
-
-  const toggleSound = () => {
-    const nextMuted = !muted;
-    soundFx.muted = nextMuted;
-    setMuted(nextMuted);
   };
 
   const activeMeta =
@@ -86,24 +79,7 @@ export function PlayGamesSection({ playerHandle }: PlayGamesSectionProps) {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={toggleSound}
-            aria-pressed={muted}
-            className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-lg border border-purple-500/30 bg-[#100D1B] hover:border-purple-400 text-xs font-semibold text-zinc-200 transition-colors w-fit whitespace-nowrap cursor-pointer"
-          >
-            {muted ? (
-              <>
-                <VolumeX className="w-4 h-4 text-zinc-400" />
-                Sound Muted
-              </>
-            ) : (
-              <>
-                <Volume2 className="w-4 h-4 text-purple-400" />
-                Sound Effects On
-              </>
-            )}
-          </button>
+          <SoundToggle />
         </div>
 
         {/* 3 Interactive Game Selector Cards */}

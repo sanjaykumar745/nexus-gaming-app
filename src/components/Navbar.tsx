@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { LogOut, Menu, ShieldCheck, User, X } from 'lucide-react';
 import { UserAccount } from '../data/nexusData';
+import { SoundToggle } from './SoundToggle';
 
 const CyberDragon = lazy(() =>
   import('./CyberDragon').then((module) => ({ default: module.CyberDragon }))
@@ -46,7 +47,7 @@ export function Navbar({
   };
 
   return (
-    <header className="sticky top-0 z-50 bg-[#07060B]/88 backdrop-blur-md border-b border-purple-500/20">
+    <header className="sticky top-0 z-50 bg-[#050505]/90 backdrop-blur-md border-b border-purple-500/20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
         {/* Zone 1: Single-line Brand Wordmark */}
         <a
@@ -72,6 +73,7 @@ export function Navbar({
 
         {/* Zone 3: 1 Primary Account / Auth Action + Mobile Toggle */}
         <div className="flex items-center gap-3 shrink-0 relative">
+          <SoundToggle compact />
           {currentUser ? (
             <div className="hidden sm:block relative">
               <button
@@ -139,7 +141,8 @@ export function Navbar({
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-navigation"
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="md:hidden relative z-10 inline-flex touch-manipulation items-center justify-center w-11 h-11 rounded-lg border border-purple-500/30 bg-[#120E1D] text-zinc-100 hover:border-purple-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+            data-soundfx="menu"
+            className="md:hidden relative z-10 inline-flex touch-manipulation items-center justify-center w-11 h-11 rounded-lg border border-purple-500/30 bg-[#120D1C] text-zinc-100 hover:border-purple-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -151,7 +154,7 @@ export function Navbar({
         <nav
           id="mobile-navigation"
           aria-label="Mobile Navigation"
-          className="md:hidden relative z-10 border-t border-purple-500/20 bg-[#0B0912] px-4 py-3 space-y-1"
+          className="md:hidden relative z-10 border-t border-purple-500/20 bg-[#120D1C] px-4 py-3 space-y-1"
         >
           {[
             ...NAV_LINKS,
@@ -171,6 +174,10 @@ export function Navbar({
           ))}
 
           <div className="pt-2 border-t border-white/10 space-y-2">
+            <div className="flex items-center justify-between gap-3 px-3 py-2">
+              <span className="text-sm font-medium text-zinc-200">Sound effects</span>
+              <SoundToggle />
+            </div>
             {currentUser ? (
               <>
                 <button

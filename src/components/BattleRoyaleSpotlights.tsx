@@ -42,7 +42,11 @@ function DivisionSpotlight({
   const currentMode = modes.find((m) => m.id === selectedModeId) ?? modes[0];
 
   return (
-    <section id={id} className="py-20 lg:py-24 border-b border-purple-500/15 bg-[#090710]">
+    <section
+      id={id}
+      data-soundfx="tournament"
+      className="py-20 lg:py-24 border-b border-purple-500/15 bg-[#090710]"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
           {/* Media Column */}

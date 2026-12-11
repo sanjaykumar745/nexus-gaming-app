@@ -8,7 +8,8 @@
   "include": [
     "functions/**/*.ts",
     "workers/notification-outbox/src/**/*.ts",
-    "tests/registrationNotifications.test.ts"
+    "tests/registrationNotifications.test.ts",
+    "tests/knockout.test.ts"
   ],
   "exclude": []
 }

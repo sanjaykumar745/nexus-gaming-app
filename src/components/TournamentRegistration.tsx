@@ -8,6 +8,7 @@ import type {
   UserAccount,
 } from '../data/nexusData';
 import { auth } from '../firebase';
+import { soundFx } from '../utils/soundFx';
 
 interface TournamentRegistrationProps {
   activeGame: TournamentGame;
@@ -64,6 +65,10 @@ export function TournamentRegistration({
   const [receipt, setReceipt] = useState<RegistrationRecord | null>(null);
   const [showPaymentInstructions, setShowPaymentInstructions] = useState(false);
   const submissionKeyRef = useRef<{ fingerprint: string; key: string } | null>(null);
+
+  useEffect(() => {
+    if (receipt) soundFx.success();
+  }, [receipt]);
 
   useEffect(() => {
     const available = matches.filter((m) => m.game === activeGame);
@@ -126,6 +131,11 @@ export function TournamentRegistration({
     setMembers((prev) => prev.filter((_, idx) => idx !== index));
   };
 
+  const setRegistrationError = (message: string) => {
+    setError(message);
+    soundFx.error();
+  };
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (submitting) return;
@@ -133,13 +143,13 @@ export function TournamentRegistration({
 
     const fbUser = auth.currentUser;
     if (!isAuthenticated || !fbUser) {
-      setError('Please sign in with your Firebase Email & Password account before submitting a tournament registration.');
+      setRegistrationError('Please sign in with your Firebase Email & Password account before submitting a tournament registration.');
       onOpenAuth();
       return;
     }
 
     if (activeGame === 'Free Fire' && members.length !== 4) {
-      setError('A Free Fire squad must contain exactly 4 players.');
+      setRegistrationError('A Free Fire squad must contain exactly 4 players.');
       return;
     }
 
@@ -150,12 +160,12 @@ export function TournamentRegistration({
     const cleanTag = squadTag.trim().toUpperCase();
 
     if (cleanCaptain.length < 2) {
-      setError('Please enter the Captain player name.');
+      setRegistrationError('Please enter the Captain player name.');
       return;
     }
 
     if (!/^\d{7,14}$/.test(cleanUid)) {
-      setError(
+      setRegistrationError(
         `Please enter a valid numeric ${activeGame} UID (7 to 14 digits, e.g. ${
           activeGame === 'Free Fire' ? '2049183721' : '5182930412'
         }).`
@@ -164,17 +174,17 @@ export function TournamentRegistration({
     }
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setError('Please provide a valid captain email address for room ID dispatch.');
+      setRegistrationError('Please provide a valid captain email address for room ID dispatch.');
       return;
     }
 
     if (cleanSquad.length < 2) {
-      setError('Please enter your Squad Name.');
+      setRegistrationError('Please enter your Squad Name.');
       return;
     }
 
     if (cleanTag.length < 2 || cleanTag.length > 5) {
-      setError('Squad Tag must be 2 to 5 characters (e.g. NXS).');
+      setRegistrationError('Squad Tag must be 2 to 5 characters (e.g. NXS).');
       return;
     }
 
@@ -185,11 +195,11 @@ export function TournamentRegistration({
     for (let i = 0; i < filledMembers.length; i += 1) {
       const m = filledMembers[i];
       if (m.playerName.trim().length < 2) {
-        setError(`Please enter Player ${i + 1}'s in-game name.`);
+        setRegistrationError(`Please enter Player ${i + 1}'s in-game name.`);
         return;
       }
       if (!/^\d{7,14}$/.test(m.gameUid.trim())) {
-        setError(`Please enter a valid numeric ${activeGame} UID for Player ${i + 1}.`);
+        setRegistrationError(`Please enter a valid numeric ${activeGame} UID for Player ${i + 1}.`);
         return;
       }
     }
@@ -251,11 +261,11 @@ export function TournamentRegistration({
     } catch (err) {
       const raw = err instanceof Error ? err.message : String(err);
       if (raw.toUpperCase().includes('PERMISSION_DENIED')) {
-        setError(
+        setRegistrationError(
           'Registration could not be saved: Firebase Realtime Database denied write permission. Make sure you are signed in and the Realtime Database rules are published.'
         );
       } else {
-        setError(`Registration submission failed: ${raw}`);
+        setRegistrationError(`Registration submission failed: ${raw}`);
       }
     } finally {
       setSubmitting(false);
@@ -275,7 +285,11 @@ export function TournamentRegistration({
   const uidExample = activeGame === 'Free Fire' ? '2049183721' : '5182930412';
 
   return (
-    <section id="register" className="py-20 lg:py-24 border-b border-purple-500/15 bg-[#090710]">
+    <section
+      id="register"
+      data-soundfx="tournament"
+      className="py-20 lg:py-24 border-b border-purple-500/15 bg-[#090710]"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
           <div>
@@ -691,6 +705,7 @@ export function TournamentRegistration({
 
                 <button
                   type="submit"
+                  data-soundfx="off"
                   disabled={submitting}
                   className="px-6 py-3 min-h-[46px] rounded-lg bg-purple-600 hover:bg-purple-500 disabled:opacity-60 text-white text-sm font-semibold neon-button whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
                 >
